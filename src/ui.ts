@@ -1,12 +1,10 @@
 import { Action, canUse, describeAction, spendAction } from "./action"
 import { objectiveText } from "./endCondition"
 import { Game } from "./game"
-import { VolumeKind } from "./audioManager"
 import { Piece } from "./piece"
 import { describeEffect } from "./effect"
-import { clearSave } from "./save"
 import { itemName } from "./items"
-import { desktop } from "./desktop"
+import { SettingMenu } from "./settingMenu"
 
 
 
@@ -14,9 +12,6 @@ export class Ui {
 
     private actionButtons = document.createElement('div')
     private endTurnButton = document.createElement('button')
-    private settingButton = document.createElement('button')
-    private settingMenu = document.createElement('div')
-    private volumeSliders = new Map<VolumeKind, HTMLInputElement>()
     private partyCards = document.createElement('div')
     private cards = new Map<Piece, { element: HTMLDivElement, health: HTMLDivElement, bar: HTMLDivElement }>()
     private sheet = document.createElement('div')
@@ -42,11 +37,7 @@ export class Ui {
         this.sheet.append(this.sheetName, this.sheetHealth, this.sheetHealthBar.element, this.sheetPoints, this.sheetDetails)
         document.body.append(this.sheet)
 
-        this.settingButton.id = 'setting'
-        this.settingButton.textContent = 'Setting'
-        this.settingButton.addEventListener('click', () => this.setSettingMenuVisible(this.settingMenu.style.display !== 'flex'))
-        document.body.append(this.settingButton)
-        this.buildSettingMenu()
+        new SettingMenu(() => this.game.audio)
 
         this.endTurnButton.id = 'endTurn'
         this.endTurnButton.textContent = 'End turn'
@@ -206,54 +197,6 @@ export class Ui {
         const width = Math.max(0, Math.min(100, value / max * 100)) + '%'
         if (fill.style.width !== width)
             fill.style.width = width
-    }
-
-    private buildSettingMenu() {
-        this.settingMenu.id = 'settingMenu'
-
-        const resumeButton = document.createElement('button')
-        resumeButton.textContent = 'Resume'
-        resumeButton.addEventListener('click', () => this.setSettingMenuVisible(false))
-        this.settingMenu.append(resumeButton)
-
-        const volumes: [VolumeKind, string][] = [['main', 'Main volume'], ['sfx', 'SFX volume'], ['music', 'Music volume']]
-        for (const [kind, name] of volumes) {
-            const row = document.createElement('label')
-            row.textContent = name
-            const slider = document.createElement('input')
-            slider.type = 'range'
-            slider.min = '0'
-            slider.max = '1'
-            slider.step = '0.01'
-            slider.addEventListener('input', () => this.game.audio.setVolume(kind, Number(slider.value)))
-            this.volumeSliders.set(kind, slider)
-            row.append(slider)
-            this.settingMenu.append(row)
-        }
-
-        const resetButton = document.createElement('button')
-        resetButton.textContent = 'Reset save'
-        resetButton.addEventListener('click', () => {
-            clearSave()
-            location.reload()
-        })
-        this.settingMenu.append(resetButton)
-
-        const quitButton = document.createElement('button')
-        quitButton.textContent = 'Quit Game'
-        quitButton.disabled = !desktop
-        quitButton.addEventListener('click', () => desktop?.quit())
-        this.settingMenu.append(quitButton)
-
-        document.body.append(this.settingMenu)
-    }
-
-    private setSettingMenuVisible(visible: boolean) {
-        this.settingMenu.style.display = visible ? 'flex' : 'none'
-        if (!visible)
-            return
-        for (const [kind, slider] of this.volumeSliders)
-            slider.value = String(this.game.audio.volumes[kind])
     }
 
     private formatName(name: string) {

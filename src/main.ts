@@ -6,17 +6,20 @@ import { Village } from './village';
 import { loadOrCreateSave } from './save';
 import { Character } from './character';
 import { playLobbyMusic } from './audioManager';
+import { SettingMenu } from './settingMenu';
 
-const stopLobbyMusic = playLobbyMusic()
+const lobbyMusic = playLobbyMusic()
+const lobbySetting = new SettingMenu(() => lobbyMusic)
 const save = loadOrCreateSave()
 const village = new Village(save, building => lobby.open(building))
 const lobby = new Lobby(save, (team, levelKey) => {
   village.remove()
+  lobbySetting.remove()
   startGame(team, levelKey)
 }, () => village.show())
 
 function startGame(team: Character[], levelKey: string) {
-  stopLobbyMusic()
+  lobbyMusic.stop()
   const game = new Game(team, levelKey)
 
   window.addEventListener('resize', () => {

@@ -201,7 +201,7 @@ canvas {
   left: unset;
   right: 16px;
   top: 16px;
-  z-index: 100;
+  z-index: 350;
 }
 
 #settingMenu{
@@ -216,7 +216,7 @@ canvas {
   border: 1px solid var(--line);
   border-radius: 14px;
   background-color: var(--panel);
-  z-index: 200;
+  z-index: 400;
 }
 
 #endScreen{
