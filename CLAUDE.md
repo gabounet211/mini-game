@@ -38,7 +38,7 @@ Ce fichier sert à noter mes idées pour le jeu et les règles que Claude doit s
 - Le palier peu commun sépare aussi des classes qui n'auront pas le même niveau de puissance quand elles auront leurs capacités propres.
 - La classe oriente le tirage des stats (préférences par classe). Les classes communes ont une chance d'avoir un talent caché : une stat « hors norme » (ex. un bûcheron intelligent), qui ouvre des évolutions différentes.
 - Chaque classe a ses actions, avec leur propre nom. Règles décidées (détail classe par classe dans le doc « Actions des classes », https://claude.ai/artifact/5ct4Y4Gi5NwxqUydJ1CAYd) :
-  - 2 actions au palier 1, 3 au palier 2, 4 à 5 aux paliers supérieurs ;
+  - chaque classe a plusieurs actions à apprendre (4 pour les classes communes) ; 2 actions équipées au palier 1 (l'attaque de base et une compétence au départ), 3 au palier 2, 4 à 5 aux paliers supérieurs (voir les places équipées dans Compétences) ;
   - en changeant de classe, le héros garde ses compétences (voir Compétences plus bas) ;
   - les actions de base n'ont pas de temps de recharge, les actions plus puissantes en ont un ;
   - les classes magiques (DPS magiques, healers, soutiens magiques) utilisent une ressource appelée concentration ;
