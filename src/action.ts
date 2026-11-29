@@ -355,7 +355,7 @@ export function healing(name: string, cost: number, range: number, costs: Action
         action(_game, target, user) {
             if (!target || !user)
                 return
-            target.heal(2 + bonus + Math.floor(user.stats.willpower / 2))
+            target.heal(2 + bonus + Math.floor(user.stats.willpower / 2), user)
             applyEffect(target, user, effect)
         },
     }

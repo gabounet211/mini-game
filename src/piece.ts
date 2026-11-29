@@ -52,6 +52,8 @@ export class Piece {
     inspiresAllies: boolean
 
     kills = 0
+    damageDealt = 0
+    healingDone = 0
     lastAttacker: Piece | undefined
 
     private currentHealt: number
@@ -245,8 +247,11 @@ export class Piece {
         this.refreshStats()
     }
 
-    heal(amount: number) {
+    heal(amount: number, healer?: Piece) {
+        const before = this.healt
         this.healt = Math.min(this.maxHealt, this.healt + amount)
+        if (healer)
+            healer.healingDone += Math.max(0, this.healt - before)
     }
 
     takeDamage(amount: number, kind: DamageKind, attacker?: Piece, direct = true) {
@@ -256,6 +261,9 @@ export class Piece {
             return
         }
         this.lastAttacker = attacker
-        this.healt -= Math.max(1, amount - damageReduction(this.stats, kind))
+        const damage = Math.max(1, amount - damageReduction(this.stats, kind))
+        if (attacker && attacker.player !== this.player)
+            attacker.damageDealt += Math.min(damage, Math.max(0, this.healt))
+        this.healt -= damage
     }
 }
