@@ -64,6 +64,18 @@ export const characterClasses: Record<string, CharacterClass> = {
             statusAction("stoneSkin", 2, 0, { cooldown: 3 }, "self", effect("resistanceUp", 2, 2)),
             statusAction("stoneSkin", 2, 0, { cooldown: 2 }, "self", effect("resistanceUp", 2, 2))),
     ], statWeights: { resistance: 3, strength: 2 } },
+    herbGatherer: { name: "Herb Gatherer", tier: 1, starting: true, actions: [
+        physicalAttack("woundingSalve", 1, 1),
+        withRanks(healing("healingSalve", 2, 1, { cooldown: 1 }),
+            healing("healingSalve", 2, 1, { cooldown: 1 }, 1),
+            healing("healingSalve", 2, 1, {}, 1)),
+        withRanks(statusAction("poisonSalve", 2, 1, { cooldown: 2 }, "enemy", effect("poison", 3)),
+            statusAction("poisonSalve", 2, 1, { cooldown: 2 }, "enemy", effect("poison", 4)),
+            statusAction("poisonSalve", 2, 1, { cooldown: 1 }, "enemy", effect("poison", 4))),
+        withRanks(statusAction("stunningSalve", 2, 1, { cooldown: 3 }, "enemy", effect("stun", 1)),
+            statusAction("stunningSalve", 2, 1, { cooldown: 2 }, "enemy", effect("stun", 1)),
+            statusAction("stunningSalve", 1, 1, { cooldown: 2 }, "enemy", effect("stun", 1))),
+    ], statWeights: { willpower: 3, perception: 2 } },
     soldier: { name: "Soldier", tier: 2, starting: true, actions: [
         physicalAttack("swordStrike", 1, 1),
         byRank(rank => physicalAttack("pummelStrike", 3, 1, { cooldown: rank === 3 ? 1 : 2, bonusDamage: rank > 1 ? 1 : 0 }, effect("stun", 1))),

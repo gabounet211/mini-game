@@ -100,3 +100,12 @@ describe("applyClassChange", () => {
         expect(canChangeClass(character)).toBe(false)
     })
 })
+
+describe("herbGatherer", () => {
+    it("uses every salve in melee", () => {
+        const actions = characterClasses.herbGatherer.actions
+        expect(actions.map(action => action.name)).toEqual(["woundingSalve", "healingSalve", "poisonSalve", "stunningSalve"])
+        for (const action of actions)
+            expect([action, ...(action.ranks ?? [])].every(rank => rank.range === 1)).toBe(true)
+    })
+})
