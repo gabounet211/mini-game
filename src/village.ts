@@ -15,6 +15,7 @@ const layout: [Building, Look, number, number, string][] = [
     ["storehouse", "house", 10, 62, "#8C6B2E"],
     ["forge", "house", 33, 67, "#4E5466"],
     ["fields", "fields", 62, 68, "#8A6A3E"],
+    ["dwarvenForge", "house", 82, 66, "#7A4E2D"],
 ]
 
 const trees: [number, number, number, string][] = [
@@ -113,6 +114,7 @@ export class Village {
             case "fields": return Object.keys(save.harvest).length + ' workers'
             case "library": return save.research.current ? researchProjects[save.research.current].name : 'No research'
             case "forge": return 'Craft · Upgrade'
+            case "dwarvenForge": return 'Runes'
             case "summoning": return save.summons + ' tokens'
         }
     }

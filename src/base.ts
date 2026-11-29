@@ -6,6 +6,7 @@ export const buildingUnlocks: Partial<Record<Building, number>> = {
     shrine: 5,
     library: 5,
     forge: 10,
+    dwarvenForge: 20,
 }
 
 export function isBuildingUnlocked(save: SaveData, building: Building) {
