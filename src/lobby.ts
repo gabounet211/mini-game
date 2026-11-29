@@ -8,7 +8,7 @@ import { SaveData, writeSave } from "./save"
 import { describeAction } from "./action"
 import { allEnemiesDefeated, allHeroesDefeated, objectiveText } from "./endCondition"
 import { assignHarvest, harvestAmount, isHarvesting, Resource, resourceNames, resources, specialistResources } from "./base"
-import { assignResearch, canStartResearch, isResearching, researchAmount, researchProjects, reserveSize, startResearch, summonChances, teamBonus } from "./research"
+import { assignResearch, canFightInjured, canStartResearch, isResearching, researchAmount, researchProjects, reserveSize, startResearch, summonChances, teamBonus } from "./research"
 import { canAfford, Cost, craft, isRecipeUnlocked, dismantle, dismantleValue, recipes, upgrade, upgradeCost } from "./forge"
 import { baseSkill, equippedActions, learnableSkills, learnCost, learnSkill, masteryNeeded, maxSkillRank, skillAction, skillSlots, toggleEquipped } from "./skill"
 import { rankDetails } from "./skillDetails"
@@ -95,7 +95,7 @@ export class Lobby {
     }
 
     private canBring(character: Character) {
-        return !character.injured && !this.facedChampion(character) && !isHarvesting(this.save, character) && !isResearching(this.save, character)
+        return (!character.injured || canFightInjured(this.save)) && !this.facedChampion(character) && !isHarvesting(this.save, character) && !isResearching(this.save, character)
     }
 
     private facedChampion(character: Character) {
@@ -1196,7 +1196,7 @@ export class Lobby {
             + (character.talent ? ' · Talent: ' + character.talent.charAt(0).toUpperCase() + character.talent.slice(1) : '')
             + (character.statPoints ? ' · ' + character.statPoints + ' points to spend' : '')
             + (canChangeClass(character) ? ' · Class change ready!' : '')
-            + (character.injured ? ' · Injured: misses the next combat' : '')
+            + (character.injured ? (canFightInjured(this.save) ? ' · Injured: starts at half HP' : ' · Injured: misses the next combat') : '')
             + (isHarvesting(this.save, character) ? ' · At the base: ' + resourceNames[this.save.harvest[character.id]] : '')
             + (isResearching(this.save, character) ? ' · At the base: Research' : '')
             + (this.facedChampion(character) ? ' · Already faced the champion' : '')

@@ -57,7 +57,7 @@ export class GameLogic {
         cameraControle.boundMin.setScalar(-this.grid.gridsize / 2)
         this.startCells = desLevel1.startCells.map(([x, y]) => new Vector2(x, y)).filter(cell => this.grid.isFree(cell))
         team.slice(0, this.startCells.length).forEach((character, index) => {
-            this.heroes.push(this.grid.add(levels.entities[character.entity as keyof typeof levels.entities], character, this.startCells[index], true))
+            this.heroes.push(this.addHero(character, this.startCells[index]))
         })
         for (const [x, y, entity, player] of desLevel1.entities) {
             const config: PieceConfig = levels.entities[entity]
@@ -106,8 +106,15 @@ export class GameLogic {
             return
         const character = this.reserve
         this.reserve = undefined
-        this.arrival = this.grid.add(levels.entities[character.entity as keyof typeof levels.entities], character, cell, true)
+        this.arrival = this.addHero(character, cell)
         this.heroes.push(this.arrival)
+    }
+
+    private addHero(character: Character, cell: Vector2) {
+        const piece = this.grid.add(levels.entities[character.entity as keyof typeof levels.entities], character, cell, true)
+        if (character.injured)
+            piece.healt = Math.ceil(piece.maxHealt / 2)
+        return piece
     }
 
     private drawTargetCells(scene: Scene) {
