@@ -21,7 +21,7 @@ export class Game {
     selector: Selector;
     audio: AudioManager;
 
-    constructor(team: Character[], levelKey: string) {
+    constructor(team: Character[], levelKey: string, reserve?: Character) {
         this.renderer = new WebGLRenderer({
             antialias: true,
             alpha: true
@@ -47,7 +47,7 @@ export class Game {
         this.sun.position.set(5, 10, 3)
         this.scene.add(this.sun)
 
-        this.gameLogic = new GameLogic(this.scene, this.cameraControle, team, levelKey);
+        this.gameLogic = new GameLogic(this.scene, this.cameraControle, team, levelKey, reserve);
         this.selector = new Selector(this.cameraControle, this.gameLogic, this.ui)
         this.scene.add(this.selector.obj)
         this.scene.add(this.selector.block)
@@ -80,7 +80,9 @@ export class Game {
         const state = this.gameLogic.state
         if (state !== "PlayerTurn" && state !== "AiTurn")
             return
-        this.ui.showBanner(state === "PlayerTurn" ? "Your turn" : "Enemy turn")
+        const arrival = this.gameLogic.arrival
+        this.gameLogic.arrival = undefined
+        this.ui.showBanner(state === "PlayerTurn" ? "Your turn" + (arrival ? " · " + arrival.name + " joins the battle" : "") : "Enemy turn")
         this.audio.playChime()
     }
 

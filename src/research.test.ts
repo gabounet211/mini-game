@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest"
 import { assignHarvest, emptyResources } from "./base"
 import { createCharacter, rarityChances, rollRarity } from "./character"
-import { applyResearch, assignResearch, improvedSummonChances, researchAmount, researchProjects, startResearch, summonChances, teamBonus } from "./research"
+import { applyResearch, assignResearch, improvedSummonChances, researchAmount, researchProjects, reserveSize, startResearch, summonChances, teamBonus } from "./research"
 import { SaveData } from "./save"
 
 function save(...roster: SaveData["roster"]): SaveData {
@@ -67,5 +67,14 @@ describe("research", () => {
         expect(summonChances(data)).toBe(improvedSummonChances)
         expect(rollRarity(() => 0.92, improvedSummonChances)).toBe("legendary")
         expect(rollRarity(() => 0.92, rarityChances)).toBe("rare")
+    })
+})
+
+describe("reinforcements", () => {
+    it("gives one reserve hero once researched", () => {
+        const data = save()
+        expect(reserveSize(data)).toBe(0)
+        data.research.done.push("reinforcements")
+        expect(reserveSize(data)).toBe(1)
     })
 })
