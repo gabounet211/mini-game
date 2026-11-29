@@ -1,5 +1,16 @@
 import { Character } from "./character"
 import { SaveData } from "./save"
+import type { Building } from "./lobby"
+
+export const buildingUnlocks: Partial<Record<Building, number>> = {
+    shrine: 5,
+    library: 5,
+    forge: 10,
+}
+
+export function isBuildingUnlocked(save: SaveData, building: Building) {
+    return save.unlockedLevels > (buildingUnlocks[building] ?? 0)
+}
 
 export type Resource = "wood" | "food" | "leather" | "ore"
 
