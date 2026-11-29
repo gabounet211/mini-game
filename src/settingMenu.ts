@@ -11,16 +11,22 @@ export class SettingMenu {
     private button = document.createElement('button')
     private menu = document.createElement('div')
     private volumeSliders = new Map<VolumeKind, HTMLInputElement>()
+    private listeners = new AbortController()
 
     constructor(private audio: () => VolumeControl) {
         this.button.id = 'setting'
         this.button.textContent = 'Setting'
         this.button.addEventListener('click', () => this.setVisible(this.menu.style.display !== 'flex'))
         document.body.append(this.button)
+        document.addEventListener('keydown', ev => {
+            if (ev.key === 'Escape')
+                this.setVisible(this.menu.style.display !== 'flex')
+        }, { signal: this.listeners.signal })
         this.build()
     }
 
     remove() {
+        this.listeners.abort()
         this.button.remove()
         this.menu.remove()
     }
