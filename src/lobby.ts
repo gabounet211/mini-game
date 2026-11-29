@@ -81,6 +81,7 @@ export class Lobby {
     open(building: Building) {
         this.building = building
         this.confirmingTransfer = false
+        this.inspectedSkill = undefined
         this.showDetails(undefined)
         this.render()
         this.element.style.display = 'flex'
@@ -234,6 +235,8 @@ export class Lobby {
 
     private renderTraining() {
         const trainee = this.trainee && this.save.roster.includes(this.trainee) ? this.trainee : this.save.roster[0]
+        if (trainee !== this.trainee)
+            this.inspectedSkill = undefined
         this.trainee = trainee
 
         const heroColumn = document.createElement('div')

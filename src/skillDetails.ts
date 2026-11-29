@@ -37,7 +37,7 @@ function moveText(action: Action) {
     switch (move.kind) {
         case "dash": return "Dashes next to the target" + (move.line ? " in a straight line" : "")
         case "push": return "Pushes the target " + cells
-        case "pull": return "Pulls the target " + cells
+        case "pull": return "Pulls the target next to this hero"
         case "jump": return "Jumps over the target if the cell behind it is free"
         case "retreat": return "Steps back " + cells + " after the hit"
     }
