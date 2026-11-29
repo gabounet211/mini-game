@@ -33,22 +33,33 @@ export const classChangeItems: Record<string, { name: string }> = {
     holyRelic: { name: "Holy Relic" },
 }
 
+export const runeBonus = 1
+
 export function parseItemKey(key: string) {
-    const [base, level] = key.split("+")
-    return { base, upgrade: Number(level ?? 0) }
+    const [item, rune] = key.split("#")
+    const [base, level] = item.split("+")
+    return { base, upgrade: Number(level ?? 0), rune: rune as keyof Stats | undefined }
 }
 
-export function upgradedKey(base: string, upgrade: number) {
-    return upgrade ? base + "+" + upgrade : base
+export function upgradedKey(base: string, upgrade: number, rune?: keyof Stats) {
+    return (upgrade ? base + "+" + upgrade : base) + (rune ? "#" + rune : "")
+}
+
+export function runeName(rune: keyof Stats) {
+    return "Rune of " + rune.charAt(0).toUpperCase() + rune.slice(1)
 }
 
 export function getItem(key: string): Item | undefined {
-    const { base, upgrade } = parseItemKey(key)
+    const { base, upgrade, rune } = parseItemKey(key)
     const item = items[base]
-    if (!item || !upgrade)
+    if (!item || (rune && !statNames.includes(rune)))
+        return undefined
+    if (!upgrade && !rune)
         return item
-    const bonuses = Object.fromEntries(Object.entries(item.bonuses).map(([stat, value]) => [stat, value + upgrade]))
-    return { ...item, name: item.name + " +" + upgrade, bonuses }
+    const bonuses: Partial<Stats> = Object.fromEntries(Object.entries(item.bonuses).map(([stat, value]) => [stat, value + upgrade]))
+    if (rune)
+        bonuses[rune] = (bonuses[rune] ?? 0) + runeBonus
+    return { ...item, name: item.name + (upgrade ? " +" + upgrade : "") + (rune ? " · " + runeName(rune) : ""), bonuses }
 }
 
 export function itemName(key: string) {

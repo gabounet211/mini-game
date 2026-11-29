@@ -1,19 +1,19 @@
 import { Character, createHero, rollRarity } from "./character"
 import { applyClassChange, canChangeClass, characterClasses, classChangeOffers, closestClasses, missingStats } from "./characterClass"
 import { levels } from "./gltf"
-import { deriveAttributes, Rarity, Stats } from "./stats"
+import { deriveAttributes, Rarity, statNames, Stats } from "./stats"
 import { addExperience, experienceToNextLevel, isDeadly, sacrificeExperience, sacrificeValue, summonRewardChance, transferExperience } from "./rewards"
-import { equipmentBonuses, equippedStats, getItem, itemName, itemSlots, ItemSlot } from "./items"
+import { equipmentBonuses, equippedStats, getItem, itemName, itemSlots, ItemSlot, parseItemKey, runeBonus, runeName } from "./items"
 import { SaveData, writeSave } from "./save"
 import { describeAction } from "./action"
 import { allEnemiesDefeated, allHeroesDefeated, objectiveText } from "./endCondition"
 import { assignHarvest, harvestAmount, isHarvesting, Resource, resourceNames, resources, specialistResources } from "./base"
 import { assignResearch, canFightInjured, canStartResearch, isResearching, researchAmount, researchProjects, reserveSize, startResearch, summonChances, teamBonus } from "./research"
-import { canAfford, Cost, craft, isRecipeUnlocked, dismantle, dismantleValue, recipes, upgrade, upgradeCost } from "./forge"
+import { canAfford, Cost, craft, engraveRune, isRecipeUnlocked, dismantle, dismantleValue, recipes, runeCost, upgrade, upgradeCost } from "./forge"
 import { baseSkill, equippedActions, learnableSkills, learnCost, learnSkill, masteryNeeded, maxSkillRank, skillAction, skillSlots, toggleEquipped } from "./skill"
 import { rankDetails } from "./skillDetails"
 
-export type Building = "warHall" | "trainingGrounds" | "shrine" | "storehouse" | "fields" | "library" | "forge" | "summoning"
+export type Building = "warHall" | "trainingGrounds" | "shrine" | "storehouse" | "fields" | "library" | "forge" | "summoning" | "dwarvenForge"
 
 const itemIcons: Record<ItemSlot | "classItem", [string, string]> = {
     weapon: ["#6B3A2E", "M14.5 17.5L3 6V3h3l11.5 11.5M13 19l6-6M16 16l4 4M19 21l2-2"],
@@ -47,6 +47,7 @@ export const buildingNames: Record<Building, string> = {
     library: "Library",
     forge: "Forge",
     summoning: "Summoning Circle",
+    dwarvenForge: "Dwarven Forge",
 }
 
 export class Lobby {
@@ -162,6 +163,7 @@ export class Lobby {
             case "fields": return this.renderBase()
             case "library": return this.renderResearch()
             case "forge": return this.renderForge()
+            case "dwarvenForge": return this.renderRunes()
             case "summoning": return this.renderSummoning()
             default: return []
         }
@@ -1017,6 +1019,59 @@ export class Lobby {
         body.className = 'warHallBody'
         body.append(craftColumn, workColumn)
         return [body]
+    }
+
+    private renderRunes() {
+        const column = document.createElement('div')
+        column.className = 'companyColumn'
+        const title = document.createElement('div')
+        title.className = 'plaqueName'
+        title.textContent = 'Engrave a rune'
+        const info = document.createElement('div')
+        info.className = 'heroDetails'
+        info.textContent = 'The dwarves of Alpheim engrave one rune per item: +' + runeBonus + ' to a stat. A new rune replaces the old one. Unequip an item to work on it.'
+        const list = document.createElement('div')
+        list.className = 'skillGrid'
+        for (const key of new Set(this.save.inventory)) {
+            if (!getItem(key))
+                continue
+            const card = document.createElement('div')
+            card.className = 'skillCard recipeCard'
+            const text = document.createElement('div')
+            text.className = 'missionText'
+            const name = document.createElement('span')
+            name.className = 'plaqueName'
+            name.textContent = itemName(key)
+            const bonus = document.createElement('span')
+            bonus.className = 'bonusValue'
+            bonus.textContent = this.formatBonuses(key)
+            const current = parseItemKey(key).rune
+            const choice = document.createElement('select')
+            for (const stat of statNames) {
+                const option = document.createElement('option')
+                option.value = stat
+                option.textContent = runeName(stat)
+                option.disabled = stat === current
+                choice.append(option)
+            }
+            choice.value = statNames.find(stat => stat !== current)!
+            text.append(name, bonus, choice, this.createCostChips(runeCost))
+            const engraveButton = document.createElement('button')
+            engraveButton.className = 'forgeButton'
+            engraveButton.textContent = current ? 'Replace' : 'Engrave'
+            engraveButton.disabled = !canAfford(this.save, runeCost)
+            engraveButton.addEventListener('click', () => this.updateTrainee(() => engraveRune(this.save, key, choice.value as keyof Stats)))
+            card.append(text, engraveButton)
+            list.append(card)
+        }
+        if (!list.children.length) {
+            const empty = document.createElement('div')
+            empty.className = 'heroDetails'
+            empty.textContent = 'No unused items.'
+            list.append(empty)
+        }
+        column.append(this.renderStock(), title, info, list)
+        return [column]
     }
 
     private createCostChips(cost: Cost) {

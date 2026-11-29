@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest"
 import { emptyResources } from "./base"
-import { craft, dismantle, dismantleValue, maxUpgrade, recipes, upgrade, upgradeCost } from "./forge"
+import { craft, dismantle, dismantleValue, engraveRune, maxUpgrade, recipes, upgrade, upgradeCost } from "./forge"
 import { createHero } from "./character"
 import { equippedStats, getItem, items, itemName, randomItem } from "./items"
 import { SaveData } from "./save"
@@ -66,5 +66,24 @@ describe("forge", () => {
         expect(dismantle(data, "huntingBow")).toBe(true)
         expect(data.inventory).toEqual([])
         expect(data.resources).toMatchObject({ wood: 2, leather: 1 })
+    })
+})
+
+describe("runes", () => {
+    it("engraves one rune per item, keeps it through upgrades and replaces it", () => {
+        const data = save()
+        data.inventory = ["rustySword+1"]
+        expect(engraveRune(data, "rustySword+1", "willpower")).toBe(false)
+        data.resources.ore = 20
+        expect(engraveRune(data, "rustySword+1", "willpower")).toBe(true)
+        expect(data.inventory).toEqual(["rustySword+1#willpower"])
+        expect(data.resources.ore).toBe(16)
+        expect(getItem("rustySword+1#willpower")?.bonuses).toEqual({ strength: 3, willpower: 1 })
+        expect(itemName("rustySword+1#willpower")).toBe("Rusty Sword +1 · Rune of Willpower")
+        expect(engraveRune(data, "rustySword+1#willpower", "willpower")).toBe(false)
+        expect(upgrade(data, "rustySword+1#willpower")).toBe(true)
+        expect(data.inventory).toEqual(["rustySword+2#willpower"])
+        expect(engraveRune(data, "rustySword+2#willpower", "strength")).toBe(true)
+        expect(getItem(data.inventory[0])?.bonuses).toEqual({ strength: 5 })
     })
 })

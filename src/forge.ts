@@ -1,5 +1,6 @@
 import { Resource, resources } from "./base"
 import { getItem, items, parseItemKey, upgradedKey } from "./items"
+import { Stats } from "./stats"
 import { SaveData } from "./save"
 
 export type Cost = Partial<Record<Resource, number>>
@@ -69,8 +70,20 @@ export function upgrade(save: SaveData, key: string) {
     if (index < 0 || !cost || !canAfford(save, cost))
         return false
     pay(save, cost)
-    const { base, upgrade } = parseItemKey(key)
-    save.inventory[index] = upgradedKey(base, upgrade + 1)
+    const { base, upgrade, rune } = parseItemKey(key)
+    save.inventory[index] = upgradedKey(base, upgrade + 1, rune)
+    return true
+}
+
+export const runeCost: Cost = { ore: 4 }
+
+export function engraveRune(save: SaveData, key: string, rune: keyof Stats) {
+    const index = save.inventory.indexOf(key)
+    const { base, upgrade, rune: current } = parseItemKey(key)
+    if (index < 0 || !getItem(key) || current === rune || !canAfford(save, runeCost))
+        return false
+    pay(save, runeCost)
+    save.inventory[index] = upgradedKey(base, upgrade, rune)
     return true
 }
 
