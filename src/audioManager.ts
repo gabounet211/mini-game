@@ -24,21 +24,38 @@ function loadVolumes() {
     return volumes
 }
 
+function saveVolumes(volumes: Record<VolumeKind, number>) {
+    try {
+        localStorage.setItem(volumesKey, JSON.stringify(volumes))
+    } catch (error) {
+        console.warn("Volumes could not be saved", error)
+    }
+}
+
 export function playLobbyMusic() {
     const element = document.createElement('audio')
     const volumes = loadVolumes()
     const listeners = new AbortController()
+    const applyVolume = () => element.volume = volumes.main * volumes.music * musicGain
     element.loop = true
-    element.volume = volumes.main * volumes.music * musicGain
+    applyVolume()
     element.src = lobbyMusic
     const play = () => element.play().then(() => listeners.abort(), () => { })
     for (const type of ['pointerdown', 'keydown'])
         document.addEventListener(type, play, { signal: listeners.signal })
     play()
-    return () => {
-        listeners.abort()
-        element.pause()
-        element.removeAttribute('src')
+    return {
+        volumes,
+        setVolume(kind: VolumeKind, value: number) {
+            volumes[kind] = value
+            applyVolume()
+            saveVolumes(volumes)
+        },
+        stop() {
+            listeners.abort()
+            element.pause()
+            element.removeAttribute('src')
+        },
     }
 }
 
@@ -78,11 +95,7 @@ export class AudioManager {
     setVolume(kind: VolumeKind, value: number) {
         this.volumes[kind] = value
         this.applyVolumes()
-        try {
-            localStorage.setItem(volumesKey, JSON.stringify(this.volumes))
-        } catch (error) {
-            console.warn("Volumes could not be saved", error)
-        }
+        saveVolumes(this.volumes)
     }
 
     playChime() {
