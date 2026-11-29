@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from "vitest"
 
 vi.mock("./gltf", () => ({ levels: { keys: () => [], getLevel: (key: string) => ({ introduction: key === "goblins", title: key }) } }))
 
-const { addExperience, applyCasualties, applyMastery, experienceShare, experienceToNextLevel, sacrificeExperience, statPointsPerLevel, totalExperience, transferExperience } = await import("./rewards")
+const { addExperience, applyCasualties, applyMastery, applyMvp, combatMvp, mvpMastery, experienceShare, experienceToNextLevel, sacrificeExperience, statPointsPerLevel, totalExperience, transferExperience } = await import("./rewards")
 
 describe("addExperience", () => {
     it("needs 10 × level XP to level up", () => {
@@ -118,5 +118,27 @@ describe("experienceShare", () => {
         expect(experienceShare(7, 2)).toBe(0.1)
         expect(experienceShare(1, 6)).toBe(1)
         expect(experienceShare(20)).toBe(1)
+    })
+})
+
+describe("applyMvp", () => {
+    type Hero = Parameters<typeof applyMvp>[1][number]
+
+    function hero(id: string, damageDealt: number, healingDone: number, skillUses: Record<string, number> = {}) {
+        const character = { id, entity: id, skills: { standFirm: { rank: 1, from: "farmer", mastery: 9 } } }
+        return { character, damageDealt, healingDone, skillUses } as unknown as Hero
+    }
+
+    it("picks the hero with the most damage and healing together", () => {
+        const fighter = hero("fighter", 6, 0)
+        const healer = hero("healer", 2, 5)
+        expect(combatMvp([fighter, healer])).toBe(healer)
+        expect(combatMvp([hero("idle", 0, 0)])).toBeUndefined()
+    })
+
+    it("gives mastery on each skill the MVP used", () => {
+        const mvp = hero("healer", 1, 4, { standFirm: 1 })
+        const save = { roster: [mvp.character] } as unknown as Parameters<typeof applyMvp>[0]
+        expect(applyMvp(save, [mvp, hero("other", 2, 0)])).toEqual(["healer is the MVP (1 damage, 4 healing): +" + mvpMastery + " mastery on each skill used", "healer: Stand Firm reached rank 2!"])
     })
 })

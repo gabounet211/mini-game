@@ -131,9 +131,31 @@ export function applyMastery(save: SaveData, heroes: Piece[]) {
     return lines
 }
 
+export const mvpMastery = 2
+
+export function combatMvp(heroes: Piece[]) {
+    let best: Piece | undefined
+    for (const hero of heroes)
+        if (hero.damageDealt + hero.healingDone > (best ? best.damageDealt + best.healingDone : 0))
+            best = hero
+    return best
+}
+
+export function applyMvp(save: SaveData, heroes: Piece[]) {
+    const mvp = combatMvp(heroes)
+    const character = mvp && save.roster.find(candidate => candidate.id === mvp.character.id)
+    if (!mvp || !character)
+        return []
+    const lines = [characterName(character) + ' is the MVP (' + mvp.damageDealt + ' damage, ' + mvp.healingDone + ' healing): +' + mvpMastery + ' mastery on each skill used']
+    for (const name of Object.keys(mvp.skillUses))
+        if (addMastery(character, name, mvpMastery))
+            lines.push(characterName(character) + ': ' + formatSkillName(name) + ' reached rank ' + character.skills[name].rank + '!')
+    return lines
+}
+
 export function grantDefeatResults(heroes: Piece[], levelKey: string) {
     const save = loadSave()
-    const lines = [...applyHarvest(save, heroes.map(hero => hero.character.id)), ...applyResearch(save, heroes.map(hero => hero.character.id)), ...applyCasualties(save, heroes, levelKey), ...applyMastery(save, heroes)]
+    const lines = [...applyHarvest(save, heroes.map(hero => hero.character.id)), ...applyResearch(save, heroes.map(hero => hero.character.id)), ...applyCasualties(save, heroes, levelKey), ...applyMastery(save, heroes), ...applyMvp(save, heroes)]
     for (const hero of heroes) {
         const character = save.roster.find(candidate => candidate.id === hero.character.id)
         if (character)
@@ -145,7 +167,7 @@ export function grantDefeatResults(heroes: Piece[], levelKey: string) {
 
 export function grantVictoryRewards(heroes: Piece[], levelKey: string) {
     const save = loadSave()
-    const lines = [...applyHarvest(save, heroes.map(hero => hero.character.id)), ...applyResearch(save, heroes.map(hero => hero.character.id)), ...applyCasualties(save, heroes, levelKey), ...applyMastery(save, heroes)]
+    const lines = [...applyHarvest(save, heroes.map(hero => hero.character.id)), ...applyResearch(save, heroes.map(hero => hero.character.id)), ...applyCasualties(save, heroes, levelKey), ...applyMastery(save, heroes), ...applyMvp(save, heroes)]
     const keys = levels.keys()
     const nextUnlocked = Math.min(keys.length, keys.indexOf(levelKey) + 2)
     if (nextUnlocked > save.unlockedLevels) {
