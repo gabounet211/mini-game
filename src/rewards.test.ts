@@ -79,6 +79,14 @@ describe("applyCasualties", () => {
         expect(fallen.injured).toBe(0)
     })
 
+    it("heals an injured hero who fights again", () => {
+        const injured = character("a")
+        injured.injured = 1
+        const data = save(injured)
+        applyCasualties(data, [fought(injured, 5)], "goblins")
+        expect(injured.injured).toBe(0)
+    })
+
     it("kills fallen heroes after the introduction and keeps their equipment", () => {
         const fallen = character("a"), standing = character("b")
         fallen.equipment.weapon = "rustySword"

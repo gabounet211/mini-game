@@ -40,8 +40,8 @@ export function applyCasualties(save: SaveData, heroes: Piece[], levelKey: strin
     const lines: string[] = []
     const fighting = new Set(heroes.map(hero => hero.character.id))
     for (const character of save.roster)
-        if (character.injured && !fighting.has(character.id))
-            character.injured--
+        if (character.injured)
+            character.injured = fighting.has(character.id) ? 0 : character.injured - 1
     for (const hero of heroes) {
         const character = save.roster.find(candidate => candidate.id === hero.character.id)
         if (!character || hero.healt > 0)
