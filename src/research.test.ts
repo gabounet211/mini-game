@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest"
 import { assignHarvest, emptyResources } from "./base"
 import { createCharacter, rarityChances, rollRarity } from "./character"
-import { applyResearch, assignResearch, improvedSummonChances, researchProjects, startResearch, summonChances, teamBonus } from "./research"
+import { applyResearch, assignResearch, improvedSummonChances, researchAmount, researchProjects, startResearch, summonChances, teamBonus } from "./research"
 import { SaveData } from "./save"
 
 function save(...roster: SaveData["roster"]): SaveData {
@@ -30,6 +30,10 @@ describe("research", () => {
             assignResearch(data, character, true)
         applyResearch(data, [soldier.id])
         expect(data.research.progress).toBe(1 + 2)
+    })
+
+    it("gives 3 points with an archmage", () => {
+        expect(researchAmount(createCharacter("hero", "legendary", "archmage"))).toBe(3)
     })
 
     it("finishes a project and applies its effect", () => {

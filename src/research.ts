@@ -17,8 +17,7 @@ export const researchProjects: Record<string, ResearchProject> = {
 }
 
 export const researchPoints = 1
-export const scholarBonus = 1
-export const scholarClasses = ["scholar", "alchemist", "sage"]
+export const scholarBonus: Record<string, number> = { scholar: 1, alchemist: 1, sage: 1, archmage: 2 }
 export const improvedSummonChances: Record<Rarity, number> = { common: 0.4, uncommon: 0.3, rare: 0.2, legendary: 0.1 }
 
 export function hasResearch(save: SaveData, key: string) {
@@ -26,7 +25,7 @@ export function hasResearch(save: SaveData, key: string) {
 }
 
 export function researchAmount(character: Character) {
-    const amount = researchPoints + (scholarClasses.includes(character.characterClass ?? "") ? scholarBonus : 0)
+    const amount = researchPoints + (scholarBonus[character.characterClass ?? ""] ?? 0)
     return character.injured ? Math.ceil(amount / 2) : amount
 }
 

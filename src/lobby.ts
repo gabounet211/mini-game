@@ -819,7 +819,7 @@ export class Lobby {
 
         const projectsTitle = document.createElement('div')
         projectsTitle.className = 'sheetTitle'
-        projectsTitle.textContent = 'Projects · Scholars, Alchemists and Sages research faster, injured heroes do half'
+        projectsTitle.textContent = 'Projects · Scholars, Alchemists, Sages and Archmages research faster, injured heroes do half'
         const projects = document.createElement('div')
         projects.className = 'skillGrid'
         for (const [key, project] of Object.entries(researchProjects)) {
