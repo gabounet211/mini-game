@@ -136,7 +136,7 @@ export const mvpMastery = 2
 export function combatMvp(heroes: Piece[]) {
     let best: Piece | undefined
     for (const hero of heroes)
-        if (hero.damageDealt + hero.healingDone > (best ? best.damageDealt + best.healingDone : 0))
+        if (hero.healt > 0 && hero.damageDealt + hero.healingDone > (best ? best.damageDealt + best.healingDone : 0))
             best = hero
     return best
 }

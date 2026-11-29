@@ -124,9 +124,9 @@ describe("experienceShare", () => {
 describe("applyMvp", () => {
     type Hero = Parameters<typeof applyMvp>[1][number]
 
-    function hero(id: string, damageDealt: number, healingDone: number, skillUses: Record<string, number> = {}) {
+    function hero(id: string, damageDealt: number, healingDone: number, skillUses: Record<string, number> = {}, healt = 5) {
         const character = { id, entity: id, skills: { standFirm: { rank: 1, from: "farmer", mastery: 9 } } }
-        return { character, damageDealt, healingDone, skillUses } as unknown as Hero
+        return { character, damageDealt, healingDone, skillUses, healt } as unknown as Hero
     }
 
     it("picks the hero with the most damage and healing together", () => {
@@ -134,6 +134,11 @@ describe("applyMvp", () => {
         const healer = hero("healer", 2, 5)
         expect(combatMvp([fighter, healer])).toBe(healer)
         expect(combatMvp([hero("idle", 0, 0)])).toBeUndefined()
+    })
+
+    it("only picks a hero still alive at the end", () => {
+        const survivor = hero("survivor", 3, 0)
+        expect(combatMvp([hero("fallen", 9, 0, {}, 0), survivor])).toBe(survivor)
     })
 
     it("gives mastery on each skill the MVP used", () => {
