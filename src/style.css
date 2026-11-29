@@ -518,7 +518,12 @@ body.targeting canvas{
   background-color: var(--panel);
 }
 
-.building:hover .plaque{
+.building:disabled{
+  cursor: default;
+  filter: grayscale(0.85) brightness(0.75);
+}
+
+.building:hover:not(:disabled) .plaque{
   border-color: var(--gold);
 }
 

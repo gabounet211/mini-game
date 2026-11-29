@@ -1,6 +1,6 @@
 import { Building, buildingNames } from "./lobby"
 import { SaveData } from "./save"
-import { resourceNames, resources } from "./base"
+import { buildingUnlocks, isBuildingUnlocked, resourceNames, resources } from "./base"
 import { researchProjects } from "./research"
 import { levels } from "./gltf"
 
@@ -36,6 +36,7 @@ export class Village {
     private element = document.createElement('div')
     private stock = document.createElement('div')
     private statuses = new Map<Building, HTMLSpanElement>()
+    private buttons = new Map<Building, HTMLButtonElement>()
 
     constructor(private save: SaveData, private onEnter: (building: Building) => void) {
         this.element.id = 'village'
@@ -50,8 +51,11 @@ export class Village {
 
     show() {
         this.stock.textContent = resources.map(resource => resourceNames[resource] + ' ' + this.save.resources[resource]).join(' · ')
-        for (const [building, status] of this.statuses)
-            status.textContent = this.status(building)
+        for (const [building, status] of this.statuses) {
+            const unlocked = isBuildingUnlocked(this.save, building)
+            status.textContent = unlocked ? this.status(building) : this.lockText(building)
+            this.buttons.get(building)!.disabled = !unlocked
+        }
         this.element.style.display = 'block'
     }
 
@@ -84,6 +88,7 @@ export class Village {
         const status = document.createElement('span')
         status.className = 'plaqueStatus'
         this.statuses.set(building, status)
+        this.buttons.set(building, button)
         plaque.append(name, status)
         button.append(plaque)
         button.addEventListener('click', () => {
@@ -91,6 +96,11 @@ export class Village {
             this.onEnter(building)
         })
         return button
+    }
+
+    private lockText(building: Building) {
+        const level = levels.getLevel(levels.keys()[buildingUnlocks[building]! - 1])
+        return 'Opens after ' + level.title.split(': ')[0].replace(/\D+/g, '-').replace(/^-|-$/g, '')
     }
 
     private status(building: Building) {

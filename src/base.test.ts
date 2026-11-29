@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { applyHarvest, assignHarvest, emptyResources, harvestAmount, harvestYield, specialistBonus } from "./base"
+import { applyHarvest, assignHarvest, emptyResources, harvestAmount, harvestYield, isBuildingUnlocked, specialistBonus } from "./base"
 import { createCharacter } from "./character"
 import { SaveData } from "./save"
 
@@ -42,5 +42,19 @@ describe("harvest", () => {
         applyHarvest(data, [])
         expect(data.harvest).toEqual({})
         expect(data.resources.food).toBe(0)
+    })
+})
+
+describe("isBuildingUnlocked", () => {
+    it("opens the shrine and library after 1-5 and the forge after 1-10", () => {
+        const progress = save()
+        expect(isBuildingUnlocked(progress, "fields")).toBe(true)
+        expect(isBuildingUnlocked(progress, "shrine")).toBe(false)
+        progress.unlockedLevels = 6
+        expect(isBuildingUnlocked(progress, "shrine")).toBe(true)
+        expect(isBuildingUnlocked(progress, "library")).toBe(true)
+        expect(isBuildingUnlocked(progress, "forge")).toBe(false)
+        progress.unlockedLevels = 11
+        expect(isBuildingUnlocked(progress, "forge")).toBe(true)
     })
 })
