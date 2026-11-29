@@ -178,12 +178,12 @@ levels.createLevel("chapter1-1", {
     recommendedLevel: 1,
     introduction: true,
     map: "map1",
-    startCells,
+    startCells: [[14, 4], [15, 4], [16, 4], [14, 5], [15, 5], [16, 5], [14, 6], [15, 6], [16, 6]],
     teamSize,
     entities: [
-        [15, 29, "goblinYoung"],
-        [15, 28, "goblinYoung"],
-        [13, 28, "goblinYoung"],
+        [16, 27, "goblinYoung"],
+        [15, 26, "goblinYoung"],
+        [13, 26, "goblinYoung"],
     ]
 })
 
@@ -249,7 +249,7 @@ levels.createLevel("chapter1-5", {
     introduction: true,
     music: championMusic,
     map: "map5",
-    startCells,
+    startCells: [[14, 1], [15, 1], [16, 1], [14, 2], [15, 2], [16, 2], [14, 3], [15, 3], [16, 3]],
     teamSize,
     defeat: anyOf(allHeroesDefeated, keepAlive("Villager", "the villager")),
     entities: [
