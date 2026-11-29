@@ -64,6 +64,13 @@ export class Selector {
             );
         })
 
+        document.addEventListener('contextmenu', (ev) => {
+            if (!(ev.target instanceof HTMLCanvasElement))
+                return
+            ev.preventDefault()
+            this.cancelTargeting()
+        })
+
         document.addEventListener('click', (ev) => {
             if (!(ev.target instanceof HTMLCanvasElement))
                 return
@@ -226,6 +233,15 @@ export class Selector {
         this.block.remove(...this.attackBlocks)
         this.attackBlocks = []
         this.selectedAttack = undefined
+    }
+
+    cancelTargeting() {
+        if (!this.targetingAction)
+            return
+        this.targetingAction = undefined
+        this.hideAttackRange()
+        this.ui.setTargeting(undefined)
+        this.areaPreview.clear()
     }
 
     startTargeting(action: Action) {
