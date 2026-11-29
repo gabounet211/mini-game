@@ -1156,3 +1156,11 @@ body.targeting canvas{
   font-weight: 700;
   letter-spacing: 2px;
 }
+
+.skillLines{
+  margin: 0;
+  padding-left: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}

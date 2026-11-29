@@ -10,7 +10,8 @@ import { allEnemiesDefeated, allHeroesDefeated, objectiveText } from "./endCondi
 import { assignHarvest, harvestAmount, isHarvesting, Resource, resourceNames, resources, specialistResources } from "./base"
 import { assignResearch, canStartResearch, isResearching, researchAmount, researchProjects, startResearch, summonChances, teamBonus } from "./research"
 import { canAfford, Cost, craft, isRecipeUnlocked, dismantle, dismantleValue, recipes, upgrade, upgradeCost } from "./forge"
-import { equippedActions, learnableSkills, learnCost, learnSkill, masteryNeeded, maxSkillRank, skillAction, skillSlots, toggleEquipped } from "./skill"
+import { baseSkill, equippedActions, learnableSkills, learnCost, learnSkill, masteryNeeded, maxSkillRank, skillAction, skillSlots, toggleEquipped } from "./skill"
+import { rankDetails } from "./skillDetails"
 
 export type Building = "warHall" | "trainingGrounds" | "shrine" | "storehouse" | "fields" | "library" | "forge" | "summoning"
 
@@ -57,6 +58,7 @@ export class Lobby {
     private receiver: Character | undefined
     private confirmingTransfer = false
     private trainee: Character | undefined
+    private inspectedSkill: string | undefined
     private storedItem: string | undefined
     private lastSummon: Character | undefined
     private itemFilter: ItemSlot | "classItem" | "all" = "all"
@@ -255,6 +257,7 @@ export class Lobby {
             }
             button.addEventListener('click', () => {
                 this.trainee = character
+                this.inspectedSkill = undefined
                 this.render()
             })
             return button
@@ -264,6 +267,11 @@ export class Lobby {
         body.className = 'warHallBody'
         if (!trainee) {
             body.append(heroColumn)
+            return [body]
+        }
+
+        if (this.inspectedSkill && baseSkill(trainee, this.inspectedSkill)) {
+            body.append(heroColumn, this.renderSkillPage(trainee, this.inspectedSkill))
             return [body]
         }
 
@@ -332,7 +340,7 @@ export class Lobby {
             equipButton.textContent = equipped ? 'Unequip' : 'Equip'
             equipButton.disabled = equipped ? trainee.equippedSkills.length <= 1 : trainee.equippedSkills.length >= skillSlots(trainee)
             equipButton.addEventListener('click', () => this.updateTrainee(() => toggleEquipped(trainee, name)))
-            footer.append(state, equipButton)
+            footer.append(state, this.createSkillDetailsButton(name), equipButton)
 
             card.append(header, description, mastery, footer)
             known.append(card)
@@ -360,7 +368,7 @@ export class Lobby {
             learnButton.textContent = 'Learn'
             learnButton.disabled = trainee.skillPoints < learnCost
             learnButton.addEventListener('click', () => this.updateTrainee(() => learnSkill(trainee, action.name)))
-            card.append(text, learnButton)
+            card.append(text, this.createSkillDetailsButton(action.name), learnButton)
             learnable.append(card)
         }
         if (!learnable.children.length)
@@ -369,6 +377,59 @@ export class Lobby {
         detail.append(banner, knownTitle, known, learnTitle, learnable)
         body.append(heroColumn, detail)
         return [body]
+    }
+
+    private createSkillDetailsButton(name: string) {
+        const button = document.createElement('button')
+        button.textContent = 'Details'
+        button.addEventListener('click', () => {
+            this.inspectedSkill = name
+            this.render()
+        })
+        return button
+    }
+
+    private renderSkillPage(trainee: Character, name: string) {
+        const action = baseSkill(trainee, name)!
+        const known = trainee.skills[name]
+        const page = document.createElement('div')
+        page.className = 'companyColumn skillPage'
+
+        const header = document.createElement('div')
+        header.className = 'lobbyRow'
+        const title = document.createElement('span')
+        title.className = 'plaqueName'
+        title.textContent = this.formatName(name)
+        const back = document.createElement('button')
+        back.textContent = 'Back to skills'
+        back.addEventListener('click', () => {
+            this.inspectedSkill = undefined
+            this.render()
+        })
+        header.append(title, back)
+
+        const status = document.createElement('div')
+        status.className = 'heroDetails'
+        status.textContent = (known ? 'Rank ' + known.rank + ' / ' + maxSkillRank : 'Not learned') + ' · numbers use ' + this.heroLabel(trainee) + "'s current stats"
+
+        page.append(header, status, ...rankDetails(action, equippedStats(trainee)).map((lines, index) => {
+            const rank = document.createElement('div')
+            rank.className = 'skillCard skillRank'
+            rank.classList.toggle('equipped', known?.rank === index + 1)
+            const rankTitle = document.createElement('div')
+            rankTitle.className = 'sheetTitle'
+            rankTitle.textContent = 'Rank ' + (index + 1) + (index === 0 ? '' : ' · changes')
+            const list = document.createElement('ul')
+            list.className = 'skillLines'
+            for (const line of lines) {
+                const item = document.createElement('li')
+                item.textContent = line
+                list.append(item)
+            }
+            rank.append(rankTitle, list)
+            return rank
+        }))
+        return page
     }
 
     private createCounter(value: number | string, label: string) {
