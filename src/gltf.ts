@@ -1,6 +1,7 @@
 import { GLTFLoader } from "three/addons";
 import asset from '../public/assets/assets.gltf?url';
 import characterAsset from '../public/assets/roughCharacter.glb?url';
+import mapAsset from '../public/assets/roughMap.glb?url';
 import { Group } from "three";
 import { Levels } from "./level";
 import { basicAttack, effect, magicalAttack, physicalAttack } from "./action";
@@ -42,6 +43,9 @@ const loader = new GLTFLoader();
 
 export const gltf = await loader.loadAsync(asset)
 
+const mapGltf = await loader.loadAsync(mapAsset)
+const maps = Object.fromEntries(mapGltf.scenes.map(scene => ['map' + scene.name.slice(3), scene]))
+
 const characterGltf = await loader.loadAsync(characterAsset)
 const characterModel = new Group()
 characterGltf.scene.scale.setScalar(0.4)
@@ -64,9 +68,7 @@ const goblinBruteModel = { obj: championModel, offset: 0, animations: characterG
 const villagerModel = { obj: characterModel, offset: 0, animations: characterGltf.animations, color: 0xd8b27a }
 const merchantModel = { obj: characterModel, offset: 0, animations: characterGltf.animations, color: 0x6a5acd }
 
-export const levels = new Levels({
-    map1: gltf.scenes.find(d => d.name == '1Map')!
-}, {
+export const levels = new Levels(maps, {
     hero: {
         name: "Hero",
         rarity: "common",
@@ -176,12 +178,12 @@ levels.createLevel("chapter1-1", {
     recommendedLevel: 1,
     introduction: true,
     map: "map1",
-    startCells,
+    startCells: [[14, 4], [15, 4], [16, 4], [14, 5], [15, 5], [16, 5], [14, 6], [15, 6], [16, 6]],
     teamSize,
     entities: [
-        [15, 29, "goblinYoung"],
-        [15, 28, "goblinYoung"],
-        [13, 28, "goblinYoung"],
+        [16, 27, "goblinYoung"],
+        [15, 26, "goblinYoung"],
+        [13, 26, "goblinYoung"],
     ]
 })
 
@@ -190,7 +192,7 @@ levels.createLevel("chapter1-2", {
     chapter: "chapter1",
     recommendedLevel: 1,
     introduction: true,
-    map: "map1",
+    map: "map2",
     startCells,
     teamSize,
     entities: [
@@ -206,20 +208,20 @@ levels.createLevel("chapter1-3", {
     chapter: "chapter1",
     recommendedLevel: 2,
     introduction: true,
-    map: "map1",
-    startCells,
+    map: "map3",
+    startCells: [[14, 14], [15, 14], [16, 14], [14, 15], [15, 15], [16, 15], [14, 16], [15, 16], [16, 16]],
     teamSize,
     victory: surviveRounds(5),
     entities: [
-        [10, 1, "goblinYoung"],
-        [10, 3, "goblinYoung"],
-        [20, 1, "goblinYoung"],
-        [20, 3, "goblinYoung"],
-        [13, 6, "goblinYoung"],
-        [15, 6, "goblinYoung"],
-        [17, 6, "goblinYoung"],
-        [11, 5, "goblinWarrior"],
-        [19, 5, "goblinWarrior"],
+        [11, 18, "goblinYoung"],
+        [10, 15, "goblinYoung"],
+        [17, 19, "goblinYoung"],
+        [19, 17, "goblinYoung"],
+        [12, 11, "goblinYoung"],
+        [14, 10, "goblinYoung"],
+        [17, 10, "goblinYoung"],
+        [14, 19, "goblinWarrior"],
+        [19, 11, "goblinWarrior"],
     ]
 })
 
@@ -228,7 +230,7 @@ levels.createLevel("chapter1-4", {
     chapter: "chapter1",
     recommendedLevel: 2,
     introduction: true,
-    map: "map1",
+    map: "map4",
     startCells,
     teamSize,
     entities: [
@@ -246,13 +248,13 @@ levels.createLevel("chapter1-5", {
     recommendedLevel: 3,
     introduction: true,
     music: championMusic,
-    map: "map1",
-    startCells,
+    map: "map5",
+    startCells: [[14, 1], [15, 1], [16, 1], [14, 2], [15, 2], [16, 2], [14, 3], [15, 3], [16, 3]],
     teamSize,
     defeat: anyOf(allHeroesDefeated, keepAlive("Villager", "the villager")),
     entities: [
         [15, 11, "villager", true],
-        [15, 21, "goblinBrute"],
+        [15, 22, "goblinBrute"],
         [13, 20, "goblinYoung"],
         [17, 20, "goblinYoung"],
     ]
@@ -262,7 +264,7 @@ levels.createLevel("chapter1-6", {
     title: "Chapter 1 - 6: Into the Woods",
     chapter: "chapter1",
     recommendedLevel: 3,
-    map: "map1",
+    map: "map6",
     startCells,
     teamSize,
     victory: reachCells([[14, 22], [15, 22], [16, 22]]),
@@ -270,8 +272,8 @@ levels.createLevel("chapter1-6", {
         [12, 10, "goblinYoung"],
         [18, 10, "goblinYoung"],
         [15, 16, "goblinYoung"],
-        [13, 20, "goblinWarrior"],
-        [17, 20, "goblinWarrior"],
+        [13, 19, "goblinWarrior"],
+        [16, 20, "goblinWarrior"],
         [15, 26, "goblinArcher"],
     ]
 })
@@ -280,14 +282,14 @@ levels.createLevel("chapter1-7", {
     title: "Chapter 1 - 7: Village Defense",
     chapter: "chapter1",
     recommendedLevel: 4,
-    map: "map1",
-    startCells,
+    map: "map7",
+    startCells: [[14, 20], [15, 20], [16, 20], [14, 21], [15, 21], [16, 21], [14, 22], [15, 22], [16, 22]],
     teamSize,
     victory: surviveRounds(6),
     defeat: anyOf(allHeroesDefeated, keepAlive("Villager", "the villagers", 2)),
     entities: [
-        [14, 4, "villager", true],
-        [16, 4, "villager", true],
+        [14, 18, "villager", true],
+        [16, 18, "villager", true],
         [10, 10, "goblinYoung"],
         [13, 11, "goblinYoung"],
         [17, 11, "goblinYoung"],
@@ -295,7 +297,7 @@ levels.createLevel("chapter1-7", {
         [15, 13, "goblinYoung"],
         [12, 13, "goblinWarrior"],
         [18, 13, "goblinWarrior"],
-        [15, 17, "goblinArcher"],
+        [15, 8, "goblinArcher"],
     ]
 })
 
@@ -303,7 +305,7 @@ levels.createLevel("chapter1-8", {
     title: "Chapter 1 - 8: Camp Outskirts",
     chapter: "chapter1",
     recommendedLevel: 4,
-    map: "map1",
+    map: "map8",
     startCells,
     teamSize,
     entities: [
@@ -320,7 +322,7 @@ levels.createLevel("chapter1-9", {
     title: "Chapter 1 - 9: Raise the Alarm",
     chapter: "chapter1",
     recommendedLevel: 5,
-    map: "map1",
+    map: "map9",
     startCells,
     teamSize,
     defeat: anyOf(allHeroesDefeated, roundLimit(7)),
@@ -342,8 +344,8 @@ levels.createLevel("chapter1-10", {
     recommendedLevel: 6,
     finale: true,
     music: championMusic,
-    map: "map1",
-    startCells,
+    map: "map10",
+    startCells: [[14, 3], [15, 3], [16, 3], [14, 4], [15, 4], [16, 4], [14, 5], [15, 5], [16, 5]],
     teamSize,
     victory: pieceDefeated("Goblin Chief", "the Goblin Chief"),
     entities: [
@@ -361,7 +363,7 @@ levels.createLevel("chapter2-1", {
     title: "Chapter 2 - 1: Roadblock",
     chapter: "chapter2",
     recommendedLevel: 6,
-    map: "map1",
+    map: "map11",
     startCells,
     teamSize,
     entities: [
@@ -376,7 +378,7 @@ levels.createLevel("chapter2-2", {
     chapter: "chapter2",
     recommendedLevel: 6,
     defeat: anyOf(allHeroesDefeated, keepAlive("Merchant", "the merchant")),
-    map: "map1",
+    map: "map12",
     startCells,
     teamSize,
     entities: [
@@ -392,8 +394,8 @@ levels.createLevel("chapter2-3", {
     title: "Chapter 2 - 3: Toll Road",
     chapter: "chapter2",
     recommendedLevel: 6,
-    map: "map1",
-    startCells,
+    map: "map13",
+    startCells: [[14, 2], [15, 2], [16, 2], [14, 3], [15, 3], [16, 3], [14, 4], [15, 4], [16, 4]],
     teamSize,
     entities: [
         [13, 28, "banditBrawler"],
@@ -408,15 +410,15 @@ levels.createLevel("chapter2-4", {
     chapter: "chapter2",
     recommendedLevel: 7,
     victory: surviveRounds(5),
-    map: "map1",
+    map: "map14",
     startCells,
     teamSize,
     entities: [
         [10, 1, "banditScout"],
-        [20, 1, "banditScout"],
+        [18, 2, "banditScout"],
         [15, 7, "banditScout"],
         [11, 5, "banditMercenary"],
-        [19, 5, "banditMercenary"],
+        [18, 5, "banditMercenary"],
         [15, 9, "banditBrawler"],
     ]
 })
@@ -428,8 +430,8 @@ levels.createLevel("chapter2-5", {
     music: championMusic,
     victory: pieceDefeated("Loyal Berserker", "the Loyal Berserker"),
     defeat: anyOf(allHeroesDefeated, roundLimit(6)),
-    map: "map1",
-    startCells,
+    map: "map15",
+    startCells: [[14, 3], [15, 3], [16, 3], [14, 4], [15, 4], [16, 4], [14, 5], [15, 5], [16, 5]],
     teamSize,
     entities: [
         [15, 27, "banditBerserker"],
@@ -445,7 +447,7 @@ levels.createLevel("chapter2-6", {
     title: "Chapter 2 - 6: Bandit Camp",
     chapter: "chapter2",
     recommendedLevel: 7,
-    map: "map1",
+    map: "map16",
     startCells,
     teamSize,
     entities: [
@@ -462,7 +464,7 @@ levels.createLevel("chapter2-7", {
     chapter: "chapter2",
     recommendedLevel: 7,
     victory: reachCells([[14, 25], [15, 25], [16, 25]]),
-    map: "map1",
+    map: "map17",
     startCells,
     teamSize,
     entities: [
@@ -480,19 +482,19 @@ levels.createLevel("chapter2-8", {
     recommendedLevel: 8,
     victory: surviveRounds(6),
     defeat: anyOf(allHeroesDefeated, keepAlive("Villager", "the villagers", 2)),
-    map: "map1",
-    startCells,
+    map: "map18",
+    startCells: [[14, 21], [15, 21], [16, 21], [14, 22], [15, 22], [16, 22], [14, 23], [15, 23], [16, 23]],
     teamSize,
     entities: [
-        [14, 4, "villager", true],
-        [16, 4, "villager", true],
+        [14, 18, "villager", true],
+        [16, 18, "villager", true],
         [10, 10, "banditBrawler"],
         [20, 10, "banditBrawler"],
         [13, 11, "banditScout"],
         [17, 11, "banditScout"],
         [12, 13, "banditMercenary"],
         [18, 13, "banditMercenary"],
-        [15, 17, "banditScout"],
+        [15, 12, "banditScout"],
     ]
 })
 
@@ -501,7 +503,7 @@ levels.createLevel("chapter2-9", {
     chapter: "chapter2",
     recommendedLevel: 8,
     defeat: anyOf(allHeroesDefeated, roundLimit(7)),
-    map: "map1",
+    map: "map19",
     startCells,
     teamSize,
     entities: [
@@ -522,16 +524,16 @@ levels.createLevel("chapter2-10", {
     finale: true,
     music: championMusic,
     victory: pieceDefeated("Marco"),
-    map: "map1",
-    startCells,
+    map: "map20",
+    startCells: [[14, 27], [15, 27], [16, 27], [14, 28], [15, 28], [16, 28], [14, 29], [15, 29], [16, 29]],
     teamSize,
     entities: [
-        [15, 28, "marco"],
-        [13, 27, "banditBrawler"],
-        [17, 27, "banditBrawler"],
-        [12, 28, "banditMercenary"],
-        [18, 28, "banditMercenary"],
-        [14, 29, "banditApprentice"],
-        [16, 29, "banditApprentice"],
+        [19, 4, "marco"],
+        [11, 4, "banditBrawler"],
+        [11, 6, "banditBrawler"],
+        [17, 4, "banditMercenary"],
+        [19, 6, "banditMercenary"],
+        [10, 5, "banditApprentice"],
+        [18, 5, "banditApprentice"],
     ]
 })
