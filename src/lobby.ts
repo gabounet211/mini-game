@@ -8,7 +8,7 @@ import { SaveData, writeSave } from "./save"
 import { describeAction } from "./action"
 import { allEnemiesDefeated, allHeroesDefeated, objectiveText } from "./endCondition"
 import { assignHarvest, harvestAmount, isHarvesting, Resource, resourceNames, resources, specialistResources } from "./base"
-import { assignResearch, canStartResearch, isResearching, researchAmount, researchProjects, startResearch, summonChances, teamBonus } from "./research"
+import { assignResearch, canStartResearch, isResearching, researchAmount, researchProjects, reserveSize, startResearch, summonChances, teamBonus } from "./research"
 import { canAfford, Cost, craft, isRecipeUnlocked, dismantle, dismantleValue, recipes, upgrade, upgradeCost } from "./forge"
 import { baseSkill, equippedActions, learnableSkills, learnCost, learnSkill, masteryNeeded, maxSkillRank, skillAction, skillSlots, toggleEquipped } from "./skill"
 import { rankDetails } from "./skillDetails"
@@ -53,6 +53,7 @@ export class Lobby {
     private element = document.createElement('div')
     private details = document.createElement('div')
     private team = new Set<Character>()
+    private reserve: Character | undefined
     private levelKey: string
     private sacrifice: Character | undefined
     private receiver: Character | undefined
@@ -64,7 +65,7 @@ export class Lobby {
     private itemFilter: ItemSlot | "classItem" | "all" = "all"
     private building: Building = "warHall"
 
-    constructor(private save: SaveData, private onStart: (team: Character[], levelKey: string) => void, private onBack: () => void) {
+    constructor(private save: SaveData, private onStart: (team: Character[], levelKey: string, reserve?: Character) => void, private onBack: () => void) {
         const unlocked = levels.keys().slice(0, save.unlockedLevels)
         this.levelKey = unlocked[unlocked.length - 1] ?? levels.keys()[0]
         this.element.id = 'lobby'
@@ -102,6 +103,13 @@ export class Lobby {
         return !!level.finale && character.finaleAttempts.includes(level.chapter)
     }
 
+    private validReserve() {
+        const reserve = this.reserve
+        if (reserve && (!reserveSize(this.save) || this.team.has(reserve) || !this.save.roster.includes(reserve) || !this.canBring(reserve)))
+            this.reserve = undefined
+        return this.reserve
+    }
+
     private teamLimit() {
         return levels.getLevel(this.levelKey).teamSize + teamBonus(this.save)
     }
@@ -134,7 +142,7 @@ export class Lobby {
             const team = this.save.roster.filter(character => this.team.has(character))
             this.save.lastTeam = team.map(character => character.id)
             writeSave(this.save)
-            this.onStart(team, this.levelKey)
+            this.onStart(team, this.levelKey, this.validReserve())
         })
 
         const company = document.createElement('div')
@@ -1130,20 +1138,42 @@ export class Lobby {
             slots.append(slot)
         }
 
+        const reserveSlots: HTMLElement[] = []
+        const reserve = this.validReserve()
+        if (reserveSize(this.save)) {
+            const reserveTitle = document.createElement('div')
+            reserveTitle.className = 'sheetTitle'
+            reserveTitle.textContent = 'Reserve · joins after a hero falls'
+            const slot = document.createElement('button')
+            slot.className = 'teamSlot' + (reserve ? ' filled' : '')
+            slot.disabled = !reserve
+            slot.textContent = reserve ? this.heroLabel(reserve) : 'Empty'
+            slot.title = reserve ? 'Remove from the reserve' : ''
+            slot.addEventListener('click', () => {
+                this.reserve = undefined
+                this.render()
+            })
+            const reserveRow = document.createElement('div')
+            reserveRow.className = 'teamSlots'
+            reserveRow.append(slot)
+            reserveSlots.push(reserveTitle, reserveRow)
+        }
+
         const rosterTitle = document.createElement('div')
         rosterTitle.className = 'sheetTitle'
         rosterTitle.textContent = 'Available heroes'
         const roster = document.createElement('div')
         roster.className = 'rosterGrid'
         roster.append(...this.save.roster.map(character => this.createHeroCard(character)))
-        return [heading, slots, rosterTitle, roster]
+        return [heading, slots, ...reserveSlots, rosterTitle, roster]
     }
 
     private createHeroCard(character: Character) {
         const card = document.createElement('div')
         card.className = 'heroCard'
         const inTeam = this.team.has(character)
-        card.classList.toggle('inTeam', inTeam)
+        const inReserve = this.reserve === character
+        card.classList.toggle('inTeam', inTeam || inReserve)
 
         const pick = document.createElement('button')
         pick.className = 'heroPick'
@@ -1177,7 +1207,19 @@ export class Lobby {
         detailsButton.textContent = 'Details'
         detailsButton.addEventListener('click', () => this.showDetails(character))
 
-        card.append(pick, detailsButton)
+        card.append(pick)
+        if (reserveSize(this.save) && !inTeam) {
+            const reserveButton = document.createElement('button')
+            reserveButton.className = 'detailsButton'
+            reserveButton.textContent = inReserve ? 'In reserve' : 'Reserve'
+            reserveButton.disabled = !inReserve && !this.canBring(character)
+            reserveButton.addEventListener('click', () => {
+                this.reserve = inReserve ? undefined : character
+                this.render()
+            })
+            card.append(reserveButton)
+        }
+        card.append(detailsButton)
         return card
     }
 

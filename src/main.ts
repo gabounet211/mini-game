@@ -12,15 +12,15 @@ const lobbyMusic = playLobbyMusic()
 const lobbySetting = new SettingMenu(() => lobbyMusic)
 const save = loadOrCreateSave()
 const village = new Village(save, building => lobby.open(building))
-const lobby = new Lobby(save, (team, levelKey) => {
+const lobby = new Lobby(save, (team, levelKey, reserve) => {
   village.remove()
   lobbySetting.remove()
-  startGame(team, levelKey)
+  startGame(team, levelKey, reserve)
 }, () => village.show())
 
-function startGame(team: Character[], levelKey: string) {
+function startGame(team: Character[], levelKey: string, reserve?: Character) {
   lobbyMusic.stop()
-  const game = new Game(team, levelKey)
+  const game = new Game(team, levelKey, reserve)
 
   window.addEventListener('resize', () => {
     game.renderer.setSize(window.innerWidth, window.innerHeight)

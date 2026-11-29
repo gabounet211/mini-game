@@ -14,6 +14,7 @@ export const researchProjects: Record<string, ResearchProject> = {
     largerSquad: { name: "Larger Squad", description: "+1 hero in the team for every level", points: 8, cost: { food: 10 } },
     summoningRites: { name: "Summoning Rites", description: "Summons: 40% common, 30% uncommon, 20% rare, 10% legendary", points: 10, cost: { food: 8, ore: 4 } },
     advancedSmithing: { name: "Advanced Smithing", description: "The forge can craft Steel Sword, Longbow, Runed Staff, Plate Armor and Silver Amulet", points: 12, cost: { food: 6, ore: 10 } },
+    reinforcements: { name: "Reinforcements", description: "1 hero in reserve joins the battle at the start of your turn after a hero falls", points: 10, cost: { food: 8, leather: 6 } },
 }
 
 export const researchPoints = 1
@@ -76,6 +77,10 @@ export function applyResearch(save: SaveData, fightingIds: string[]) {
 
 export function teamBonus(save: SaveData) {
     return hasResearch(save, "largerSquad") ? 1 : 0
+}
+
+export function reserveSize(save: SaveData) {
+    return hasResearch(save, "reinforcements") ? 1 : 0
 }
 
 export function summonChances(save: SaveData) {

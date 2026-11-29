@@ -33,6 +33,8 @@ export class GameLogic {
     groundZones: GroundZone[] = []
     zoneGroup = new Group()
     round = 1
+    reserve?: Character
+    arrival?: Piece
 
 
     constructor(
@@ -40,8 +42,10 @@ export class GameLogic {
         cameraControle: CameraControle,
         team: Character[],
         levelKey: string,
+        reserve?: Character,
     ) {
         this.levelKey = levelKey
+        this.reserve = reserve
         scene.add(this.zoneGroup)
         const desLevel1 = levels.getLevel(levelKey)
         this.grid = new Grid(levels.maps[desLevel1.map])
@@ -82,7 +86,8 @@ export class GameLogic {
         if (this.state !== "PlayerTurn" && this.state !== "AiTurn")
             return
         const battle = { grid: this.grid, round: this.round }
-        if (this.defeat.check(battle)) {
+        const reinforcementWaiting = !!this.reserve && allHeroesDefeated.check(battle) && this.startCells.some(cell => this.grid.isFree(cell))
+        if (this.defeat.check(battle) && !reinforcementWaiting) {
             this.state = "Defeat"
             this.rewards = grantDefeatResults(this.heroes, this.levelKey)
         }
@@ -90,6 +95,19 @@ export class GameLogic {
             this.state = "Victory"
             this.rewards = grantVictoryRewards(this.heroes, this.levelKey)
         }
+    }
+
+    private callReinforcement() {
+        if (!this.reserve || !this.heroes.some(hero => hero.healt <= 0))
+            return
+        this.grid.removeDead()
+        const cell = this.startCells.find(cell => this.grid.isFree(cell))
+        if (!cell)
+            return
+        const character = this.reserve
+        this.reserve = undefined
+        this.arrival = this.grid.add(levels.entities[character.entity as keyof typeof levels.entities], character, cell, true)
+        this.heroes.push(this.arrival)
     }
 
     private drawTargetCells(scene: Scene) {
@@ -122,6 +140,8 @@ export class GameLogic {
             this.round++
         this.groundZones = applyGroundZones(this.groundZones, this.grid, this.state === "PlayerTurn")
         drawGroundZones(this.zoneGroup, this.groundZones, this.grid)
+        if (this.state === "PlayerTurn")
+            this.callReinforcement()
         for (const piece of this.grid.getPieces(this.state === "PlayerTurn"))
             piece.startOwnTurn(concentrationRegen)
         this.grid.removeDead()
