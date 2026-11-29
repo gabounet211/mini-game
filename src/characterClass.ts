@@ -52,6 +52,18 @@ export const characterClasses: Record<string, CharacterClass> = {
             moveAction("skirmish", 2, 3, { cooldown: 2, bonusDamage: 1 }, { kind: "retreat", cells: 2, damage: true }),
             moveAction("skirmish", 2, 3, { cooldown: 2, bonusDamage: 1 }, { kind: "retreat", cells: 3, damage: true })),
     ], statWeights: { dexterity: 3, perception: 2 } },
+    miner: { name: "Miner", tier: 1, starting: true, actions: [
+        physicalAttack("pickaxeStrike", 1, 1),
+        withRanks(physicalAttack("weakSpot", 2, 1, { cooldown: 1, bonusDamage: 1, bonusCrit: 0.2 }),
+            physicalAttack("weakSpot", 2, 1, { cooldown: 1, bonusDamage: 2, bonusCrit: 0.2 }),
+            physicalAttack("weakSpot", 2, 1, { cooldown: 1, bonusDamage: 2, bonusCrit: 0.3 })),
+        withRanks(physicalAttack("rockThrow", 2, 3, { cooldown: 3 }, effect("stun", 1)),
+            physicalAttack("rockThrow", 2, 3, { cooldown: 3, bonusDamage: 1 }, effect("stun", 1)),
+            physicalAttack("rockThrow", 2, 4, { cooldown: 2, bonusDamage: 1 }, effect("stun", 1))),
+        withRanks(statusAction("stoneSkin", 2, 0, { cooldown: 3 }, "self", effect("resistanceUp", 2, 1)),
+            statusAction("stoneSkin", 2, 0, { cooldown: 3 }, "self", effect("resistanceUp", 2, 2)),
+            statusAction("stoneSkin", 2, 0, { cooldown: 2 }, "self", effect("resistanceUp", 2, 2))),
+    ], statWeights: { resistance: 3, strength: 2 } },
     soldier: { name: "Soldier", tier: 2, starting: true, actions: [
         physicalAttack("swordStrike", 1, 1),
         byRank(rank => physicalAttack("pummelStrike", 3, 1, { cooldown: rank === 3 ? 1 : 2, bonusDamage: rank > 1 ? 1 : 0 }, effect("stun", 1))),

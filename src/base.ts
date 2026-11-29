@@ -16,6 +16,7 @@ export const specialistResources: Record<string, Resource> = {
     lumberjack: "wood",
     farmer: "food",
     hunter: "leather",
+    miner: "ore",
 }
 
 export const harvestYield = 2
