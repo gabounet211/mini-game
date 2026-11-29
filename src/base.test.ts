@@ -14,6 +14,10 @@ describe("harvest", () => {
         expect(harvestAmount(lumberjack, "food")).toBe(harvestYield)
     })
 
+    it("gives 4 ore with a miner", () => {
+        expect(harvestAmount(createCharacter("hero", "common", "miner"), "ore")).toBe(4)
+    })
+
     it("halves the harvest of an injured hero", () => {
         const farmer = createCharacter("hero", "common", "farmer")
         farmer.injured = 1
