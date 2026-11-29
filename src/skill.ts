@@ -43,6 +43,11 @@ export function initSkills(character: Character, skillPoints = 0) {
     }
 }
 
+export function baseSkill(character: Character, name: string) {
+    const known = character.skills[name]
+    return classActions(known?.from ?? character.characterClass).find(action => action.name === name)
+}
+
 export function skillAction(character: Character, name: string) {
     const known = character.skills[name]
     const action = known && classActions(known.from).find(action => action.name === name)

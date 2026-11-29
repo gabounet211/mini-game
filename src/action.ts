@@ -23,6 +23,17 @@ export interface Action{
     area? : AreaShape
     friendlyFire? : boolean
     ranks? : Action[]
+    info? : ActionInfo
+}
+
+export interface ActionInfo {
+    damage?: DamageKind | "hybrid"
+    effect?: EffectSpec
+    move?: MoveSpec
+    heal?: number
+    cure?: boolean
+    taunt?: number
+    zone?: { turns: number, effect: StatusEffect }
 }
 
 export type ActionCosts = Pick<Action, "concentration" | "cooldown" | "bonusDamage" | "bonusCrit">
@@ -130,6 +141,7 @@ export function physicalAttack(name: string, cost: number, range: number, costs:
         name,
         cost,
         range,
+        info: { damage: "physical", effect },
         needsTarget: true,
         action(game, target, user) {
             if (!target || !user)
@@ -146,6 +158,7 @@ export function magicalAttack(name: string, cost: number, range: number, costs: 
         name,
         cost,
         range,
+        info: { damage: "magic", effect },
         needsTarget: true,
         action(game, target, user) {
             if (!target || !user)
@@ -162,6 +175,7 @@ export function hybridAttack(name: string, cost: number, range: number, costs: A
         name,
         cost,
         range,
+        info: { damage: "hybrid" },
         needsTarget: true,
         action(game, target, user) {
             if (!target || !user)
@@ -178,6 +192,7 @@ export function statusAction(name: string, cost: number, range: number, costs: A
         name,
         cost,
         range: targets === "self" ? 0 : range,
+        info: { effect },
         needsTarget: targets !== "self",
         targets: targets === "self" ? undefined : targets,
         action(_game, target, user) {
@@ -204,6 +219,7 @@ export function moveAction(name: string, cost: number, range: number, costs: Act
         cost,
         range,
         line: spec.line,
+        info: { damage: spec.damage ? "physical" : undefined, effect: spec.effect, move: spec },
         needsTarget: true,
         targets: spec.targets ?? "enemy",
         action(game, target, user) {
@@ -238,6 +254,7 @@ export function areaAction(name: string, cost: number, range: number, costs: Act
         range,
         area: spec.shape,
         friendlyFire: spec.friendlyFire,
+        info: { damage: spec.damage, effect: spec.effect },
         needsTarget: range > 0,
         targets: range > 0 ? "enemy" : undefined,
         action(game, target, user, cell) {
@@ -268,6 +285,7 @@ export function groundZoneAction(name: string, cost: number, costs: ActionCosts,
         cost,
         range,
         area: { kind: "radius", size },
+        info: { zone: { turns, effect } },
         needsTarget: range > 0,
         targets: range > 0 ? "enemy" : undefined,
         action(game, target, user, cell) {
@@ -287,6 +305,7 @@ export function tauntAction(name: string, cost: number, range: number, costs: Ac
         cost,
         range: 0,
         area: { kind: "radius", size: range },
+        info: { taunt: turns },
         action(game, _target, user) {
             const grid = game?.gameLogic?.grid
             const center = user && grid?.getPosition(user)
@@ -315,6 +334,7 @@ export function cure(name: string, cost: number, range: number, costs: ActionCos
         name,
         cost,
         range,
+        info: { cure: true },
         needsTarget: true,
         targets: "ally",
         action(_game, target) {
@@ -329,6 +349,7 @@ export function healing(name: string, cost: number, range: number, costs: Action
         name,
         cost,
         range,
+        info: { heal: 2 + bonus, effect },
         needsTarget: true,
         targets: "ally",
         action(_game, target, user) {
