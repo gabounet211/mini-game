@@ -13,6 +13,7 @@ import { canAfford, Cost, craft, engraveRune, isRecipeUnlocked, dismantle, disma
 import { baseSkill, equippedActions, learnableSkills, learnCost, learnSkill, masteryNeeded, maxSkillRank, skillAction, skillSlots, toggleEquipped, effectiveRank } from "./skill"
 import { rankDetails } from "./skillDetails"
 import { conditionText } from "./awakening"
+import { bondDamage, bondKey, bondLevel, bondThresholds } from "./bond"
 import { brewDrug, drugInfo, drugs, drugStock } from "./drug"
 
 export type Building = "warHall" | "trainingGrounds" | "shrine" | "storehouse" | "fields" | "library" | "forge" | "summoning" | "dwarvenForge"
@@ -1327,10 +1328,25 @@ export class Lobby {
             this.createSection('Attributes', [['HP', attributes.maxHealt], ['AP', attributes.maxActionPoints], ['Ms', attributes.moveRange], ...(equippedActions(character).some(action => action.concentration) ? [['Concentration', attributes.maxConcentration] as [string, number]] : [])]),
             this.createStatsSection(character),
             this.createEquipmentSection(character),
+            this.createBondsSection(character),
             this.createSection('Actions', [...(characterClass?.inspiresAllies ? [['Inspire allies', '+1 damage'] as [string, string]] : []), ...equippedActions(character).map(action => [this.formatName(action.name), describeAction(action)] as [string, string])]),
             ...this.createClassChangeSection(character),
             closeButton,
         )
+    }
+
+    private createBondsSection(character: Character) {
+        const rows = this.save.roster
+            .filter(other => other !== character)
+            .map(other => [other, this.save.bonds?.[bondKey(character.id, other.id)] ?? 0] as [Character, number])
+            .filter(([, combats]) => combats > 0)
+            .sort((a, b) => b[1] - a[1])
+            .map(([other, combats]) => {
+                const level = bondLevel(combats)
+                const next = bondThresholds[level]
+                return [this.heroLabel(other), (level ? 'Level ' + level + ' (+' + level * bondDamage + ' damage side by side) · ' : '') + combats + (next ? '/' + next : '') + ' combats together'] as [string, string]
+            })
+        return this.createSection('Bonds', rows.length ? rows : [['No bonds yet', 'fight together to bond']])
     }
 
     private createClassChangeSection(character: Character) {

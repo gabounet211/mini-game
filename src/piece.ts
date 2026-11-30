@@ -78,6 +78,7 @@ export class Piece {
     lastSkill?: string
     activeSkill?: string
     skillRecords: Record<string, SkillRecord> = {}
+    bonds: Record<string, number> = {}
     private affected = new Set<Piece>()
     drugUsed?: Drug
 

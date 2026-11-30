@@ -7,6 +7,7 @@ import { Grid } from "./grid"
 import { AreaShape, areaCells, piecesInArea } from "./area"
 import { Vector2 } from "three"
 import type { AwakeningCondition } from "./awakening"
+import { bondBonus } from "./bond"
 
 
 export interface Action{
@@ -141,7 +142,7 @@ export function spellComplexity(action: Action) {
 }
 
 export function damageBonus(game: Game, user: Piece) {
-    return allyBonus(game, user) + user.effectAmount("damageUp")
+    return allyBonus(game, user) + bondBonus(game, user) + user.effectAmount("damageUp")
 }
 
 export function applyEffect(target: Piece, user: Piece, effect?: EffectSpec) {
