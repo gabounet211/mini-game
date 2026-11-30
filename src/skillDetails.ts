@@ -3,7 +3,7 @@ import { AreaShape } from "./area"
 import { burnDamage, describeEffect, EffectKind, poisonDamage } from "./effect"
 import type { Piece } from "./piece"
 import { Stats } from "./stats"
-import { rankedAction } from "./skill"
+import { maxSkillRank, rankedAction } from "./skill"
 
 export const effectHelp: Record<EffectKind, string> = {
     stun: "skips its next turn",
@@ -82,7 +82,7 @@ export function skillDetails(action: Action, stats: Stats): string[] {
 }
 
 export function rankDetails(action: Action, stats: Stats) {
-    const ranks = [1, 2, 3].map(rank => {
+    const ranks = Array.from({ length: maxSkillRank + 1 }, (_, index) => index + 1).map(rank => {
         const ranked = rankedAction(action, rank)
         return [describeAction(ranked), ...skillDetails(ranked, stats)]
     })

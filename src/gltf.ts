@@ -121,6 +121,7 @@ export const levels = new Levels(maps, {
         name: "Goblin Chief",
         rarity: "legendary",
         behavior: goblinChiefBehavior,
+        champion: true,
         actions: [magicalAttack("hexBolt", 2, 3), physicalAttack("staffStrike", 1, 3)],
         ...goblinChiefModel,
     },
@@ -164,6 +165,7 @@ export const levels = new Levels(maps, {
         rarity: "legendary",
         characterClass: "warlord",
         behavior: marcoBehavior,
+        champion: true,
         ...banditLeaderModel,
     },
 })

@@ -5,7 +5,7 @@ import { applyClassChange } from "./characterClass"
 vi.mock("./gltf", () => ({ levels: { keys: () => [], getLevel: () => ({}) } }))
 
 const { addExperience } = await import("./rewards")
-import { addMastery, equippedActions, learnSkill, masteryToRank, migrateMastery, pruneSkills, rankedAction, skillAction, skillSlots, toggleEquipped } from "./skill"
+import { addMastery, baseSkill, equippedActions, learnSkill, masteryToRank, migrateMastery, pruneSkills, rankedAction, skillAction, skillSlots, toggleEquipped } from "./skill"
 import { physicalAttack } from "./action"
 
 function hero(characterClass: string, skillPoints = 0) {
@@ -126,5 +126,14 @@ describe("skills", () => {
         expect(scholar.skills.bookSmack).toEqual({ rank: 3, from: "scholar", mastery: 0 })
         migrateMastery(scholar)
         expect(scholar.skillPoints).toBe(1 + 2)
+    })
+
+    it("treats an awakened skill as one rank higher, up to rank 4", () => {
+        expect(rankedAction(physicalAttack("chop", 1, 3), 4).bonusDamage).toBe(3)
+        const tracker = hero("tracker")
+        tracker.skills.aimedShot.awakened = true
+        expect(skillAction(tracker, "aimedShot")).toEqual(rankedAction(baseSkill(tracker, "aimedShot")!, 2))
+        tracker.skills.aimedShot.rank = 3
+        expect(skillAction(tracker, "aimedShot")!.bonusDamage).toBe((rankedAction(baseSkill(tracker, "aimedShot")!, 3).bonusDamage ?? 0) + 1)
     })
 })

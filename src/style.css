@@ -841,6 +841,11 @@ body.targeting canvas{
   background-color: var(--gold);
 }
 
+.rankPip.awakened{
+  background-color: #ffffff;
+  box-shadow: 0 0 6px var(--gold);
+}
+
 .masteryRow{
   display: flex;
   align-items: center;
