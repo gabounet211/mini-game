@@ -12,6 +12,15 @@ const walkSpeed = 1.5
 const walkAnimationSpeed = 2
 const hitDelay = 0.5
 
+export const concentrationBreakLoss = 2
+export const concentrationBreakBaseChance = 0.5
+export const concentrationBreakPerWillpower = 0.05
+export const concentrationRoll = { next: () => Math.random() }
+
+export function concentrationBreakChance(stats: Stats) {
+    return Math.max(0, concentrationBreakBaseChance - stats.willpower * concentrationBreakPerWillpower)
+}
+
 export interface PieceConfig {
     obj: Object3D,
     name: string,
@@ -258,6 +267,7 @@ export class Piece {
         const protector = direct ? this.effects.find(effect => effect.kind === "protected")?.source : undefined
         if (protector && protector !== this && protector.healt > 0) {
             protector.takeDamage(amount, kind, attacker, false)
+            protector.breakConcentration(attacker)
             return
         }
         this.lastAttacker = attacker
@@ -265,5 +275,14 @@ export class Piece {
         if (attacker && attacker.player !== this.player)
             attacker.damageDealt += Math.min(damage, Math.max(0, this.healt))
         this.healt -= damage
+        if (direct)
+            this.breakConcentration(attacker)
+    }
+
+    breakConcentration(attacker?: Piece) {
+        if (!this.usesConcentration || !attacker || attacker.player === this.player || this.healt <= 0)
+            return
+        if (concentrationRoll.next() < concentrationBreakChance(this.stats))
+            this.concentration = Math.max(0, this.concentration - concentrationBreakLoss)
     }
 }
