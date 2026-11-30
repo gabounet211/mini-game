@@ -719,7 +719,9 @@ export class Lobby {
                     const current = document.createElement('span')
                     current.className = 'heroDetails'
                     const equipped = character.equipment[item.slot]
-                    current.textContent = equipped ? itemName(equipped) : 'Empty'
+                    const wieldable = canWield(character, key)
+                    current.textContent = wieldable ? (equipped ? itemName(equipped) : 'Empty') : 'Cannot use this weapon'
+                    button.disabled = !wieldable
                     button.append(heroName, current)
                     button.addEventListener('click', () => this.equip(character, item.slot, key))
                     return button
