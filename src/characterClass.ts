@@ -1,6 +1,6 @@
 import { Action, areaAction, cure, groundZoneAction, tauntAction, effect, healing, hybridAttack, magicalAttack, moveAction, physicalAttack, statusAction, willpowerBoost, willpowerDrain, withRanks, byRank, spellComplexity } from "./action"
 import { Rarity, Stats, StatWeights } from "./stats"
-import { upgradeSkillsForClass } from "./skill"
+import { maxSkillRank, upgradeSkillsForClass } from "./skill"
 import { Character } from "./character"
 import { bloodWhirl, burningGround, chorus, ironProvocation, sanctuary, sureShot, withAwakening } from "./awakening"
 
@@ -376,14 +376,31 @@ export const rarityTierCap: Record<Rarity, number> = {
     legendary: 5,
 }
 
-export const classChangeLevel = 6
+export const classChangeLevels = [6, 12]
 
-export const maxClassChanges = 1
+export const maxClassChanges = classChangeLevels.length
+
+export function hasMasteredSkill(character: Character) {
+    return Object.values(character.skills ?? {}).some(skill => skill.rank >= maxSkillRank)
+}
+
+export function classChangeNeeds(character: Character) {
+    const current = character.characterClass ? characterClasses[character.characterClass] : undefined
+    const level = classChangeLevels[character.classChanges.length]
+    if (level === undefined || (current && current.tier >= rarityTierCap[character.rarity]))
+        return undefined
+    const needs: string[] = []
+    if (character.level < level)
+        needs.push('level ' + level)
+    if (!character.championsDefeated.some(chapter => !character.classChanges.includes(chapter)))
+        needs.push(character.classChanges.length ? 'a new chapter champion' : 'a chapter champion')
+    if (character.classChanges.length && !hasMasteredSkill(character))
+        needs.push('a skill at rank ' + maxSkillRank)
+    return needs
+}
 
 export function canChangeClass(character: Character) {
-    return character.level >= classChangeLevel
-        && character.classChanges.length < maxClassChanges
-        && character.championsDefeated.some(chapter => !character.classChanges.includes(chapter))
+    return classChangeNeeds(character)?.length === 0
 }
 
 export function classChangeOffers(character: Character, inventory: string[]) {

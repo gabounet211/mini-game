@@ -1,5 +1,5 @@
 import { Character, createHero, rollRarity } from "./character"
-import { applyClassChange, canChangeClass, characterClasses, classChangeOffers, closestClasses, missingStats } from "./characterClass"
+import { applyClassChange, canChangeClass, characterClasses, classChangeNeeds, classChangeOffers, closestClasses, missingStats } from "./characterClass"
 import { levels } from "./gltf"
 import { deriveAttributes, Rarity, statNames, Stats } from "./stats"
 import { addExperience, experienceToNextLevel, isDeadly, sacrificeExperience, sacrificeValue, summonRewardChance, transferExperience } from "./rewards"
@@ -1325,7 +1325,7 @@ export class Lobby {
         closeButton.addEventListener('click', () => this.showDetails(undefined))
         this.details.replaceChildren(
             title,
-            this.createSection('Progress', [['Level', character.level], ['Experience', character.experience + '/' + experienceToNextLevel(character.level)], ['Stat points', character.statPoints], ['Talent', character.talent ? this.formatName(character.talent) : '-'], ['Nation', character.nation ? nationNames[character.nation] : '-']]),
+            this.createSection('Progress', [['Level', character.level], ['Experience', character.experience + '/' + experienceToNextLevel(character.level)], ['Stat points', character.statPoints], ['Talent', character.talent ? this.formatName(character.talent) : '-'], ['Nation', character.nation ? nationNames[character.nation] : '-'], ['Next class change', this.classChangeStatus(character)]]),
             this.createSection('Attributes', [['HP', attributes.maxHealt], ['AP', attributes.maxActionPoints], ['Ms', attributes.moveRange], ...(equippedActions(character).some(action => action.concentration) ? [['Concentration', attributes.maxConcentration] as [string, number]] : [])]),
             this.createStatsSection(character),
             this.createEquipmentSection(character),
@@ -1334,6 +1334,13 @@ export class Lobby {
             ...this.createClassChangeSection(character),
             closeButton,
         )
+    }
+
+    private classChangeStatus(character: Character) {
+        const needs = classChangeNeeds(character)
+        if (!needs)
+            return 'No further class change'
+        return needs.length ? 'Needs ' + needs.join(', ') : 'Ready'
     }
 
     private createBondsSection(character: Character) {
