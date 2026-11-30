@@ -210,7 +210,7 @@ export const levels = new Levels(maps, {
     },
     forgottenKnight: {
         name: "Forgotten Knight",
-        rarity: "rare",
+        rarity: "legendary",
         characterClass: "knight",
         undead: true,
         behavior: undeadBehavior,
@@ -591,5 +591,170 @@ levels.createLevel("chapter2-10", {
         [19, 6, "banditMercenary"],
         [10, 5, "banditApprentice"],
         [18, 5, "banditApprentice"],
+    ]
+})
+
+levels.createLevel("chapter3-1", {
+    title: "Chapter 3 - 1: The Signs",
+    chapter: "chapter3",
+    recommendedLevel: 9,
+    map: "map7",
+    startCells: [[14, 20], [15, 20], [16, 20], [14, 21], [15, 21], [16, 21], [14, 22], [15, 22], [16, 22]],
+    teamSize,
+    entities: [
+        [10, 10, "zombie"],
+        [13, 11, "zombie"],
+        [17, 11, "zombie"],
+        [20, 10, "zombie"],
+        [15, 13, "zombie"],
+        [15, 8, "zombie"],
+    ]
+})
+
+levels.createLevel("chapter3-2", {
+    title: "Chapter 3 - 2: Fresh Dead",
+    chapter: "chapter3",
+    recommendedLevel: 9,
+    map: "map9",
+    startCells,
+    teamSize,
+    entities: [
+        [12, 18, "zombie"],
+        [15, 18, "zombie"],
+        [18, 18, "zombie"],
+        [15, 21, "zombie"],
+        [12, 22, "zombie"],
+        [18, 22, "zombie"],
+        [13, 26, "zombie"],
+        [17, 26, "zombie"],
+    ]
+})
+
+levels.createLevel("chapter3-3", {
+    title: "Chapter 3 - 3: Old Bones",
+    chapter: "chapter3",
+    recommendedLevel: 9,
+    map: "map18",
+    startCells: [[14, 21], [15, 21], [16, 21], [14, 22], [15, 22], [16, 22], [14, 23], [15, 23], [16, 23]],
+    teamSize,
+    entities: [
+        [10, 10, "zombie"],
+        [20, 10, "zombie"],
+        [13, 11, "zombie"],
+        [17, 11, "zombie"],
+        [15, 12, "skeleton"],
+        [12, 13, "skeleton"],
+        [18, 13, "skeleton"],
+    ]
+})
+
+levels.createLevel("chapter3-4", {
+    title: "Chapter 3 - 4: The Ossuary",
+    chapter: "chapter3",
+    recommendedLevel: 10,
+    map: "map19",
+    startCells,
+    teamSize,
+    entities: [
+        [12, 18, "skeleton"],
+        [18, 18, "skeleton"],
+        [15, 18, "skeleton"],
+        [15, 21, "skeleton"],
+        [12, 22, "skeletonArcher"],
+        [18, 22, "skeletonArcher"],
+        [15, 26, "skeletonArcher"],
+    ]
+})
+
+levels.createLevel("chapter3-5", {
+    title: "Chapter 3 - 5: Elwen (Mini-boss)",
+    chapter: "chapter3",
+    recommendedLevel: 10,
+    materials: miniBossMaterials,
+    music: championMusic,
+    victory: surviveRounds(5),
+    map: "map3",
+    startCells: [[14, 14], [15, 14], [16, 14], [14, 15], [15, 15], [16, 15], [14, 16], [15, 16], [16, 16]],
+    teamSize,
+    entities: [
+        [11, 18, "zombie"],
+        [10, 15, "zombie"],
+        [17, 19, "zombie"],
+        [19, 17, "zombie"],
+        [12, 11, "zombie"],
+        [14, 10, "zombie"],
+        [17, 10, "zombie"],
+        [14, 19, "skeleton"],
+        [19, 11, "skeleton"],
+    ]
+})
+
+levels.createLevel("chapter3-6", {
+    title: "Chapter 3 - 6: Pursuit",
+    chapter: "chapter3",
+    recommendedLevel: 10,
+    victory: reachCells([[14, 22], [15, 22], [16, 22]]),
+    map: "map6",
+    startCells,
+    teamSize,
+    entities: [
+        [12, 10, "skeleton"],
+        [18, 10, "skeleton"],
+        [15, 16, "skeleton"],
+        [13, 19, "skeleton"],
+        [16, 20, "skeleton"],
+        [15, 26, "skeletonArcher"],
+    ]
+})
+
+levels.createLevel("chapter3-7", {
+    title: "Chapter 3 - 7: Forgotten Knights",
+    chapter: "chapter3",
+    recommendedLevel: 11,
+    map: "map16",
+    startCells,
+    teamSize,
+    entities: [
+        [12, 28, "skeleton"],
+        [18, 28, "skeleton"],
+        [14, 28, "forgottenKnight"],
+        [16, 28, "forgottenKnight"],
+        [15, 29, "skeletonArcher"],
+    ]
+})
+
+levels.createLevel("chapter3-8", {
+    title: "Chapter 3 - 8: The Old Guard",
+    chapter: "chapter3",
+    recommendedLevel: 11,
+    map: "map10",
+    startCells: [[14, 3], [15, 3], [16, 3], [14, 4], [15, 4], [16, 4], [14, 5], [15, 5], [16, 5]],
+    teamSize,
+    entities: [
+        [13, 27, "forgottenKnight"],
+        [17, 27, "forgottenKnight"],
+        [12, 28, "forgottenKnight"],
+        [18, 28, "forgottenKnight"],
+        [13, 29, "skeletonArcher"],
+        [17, 29, "skeletonArcher"],
+        [15, 29, "skeletonArcher"],
+    ]
+})
+
+levels.createLevel("chapter3-9", {
+    title: "Chapter 3 - 9: Toward the Phylactery",
+    chapter: "chapter3",
+    recommendedLevel: 11,
+    map: "map20",
+    startCells: [[14, 27], [15, 27], [16, 27], [14, 28], [15, 28], [16, 28], [14, 29], [15, 29], [16, 29]],
+    teamSize,
+    entities: [
+        [19, 4, "forgottenKnight"],
+        [19, 6, "forgottenKnight"],
+        [11, 4, "skeleton"],
+        [11, 6, "skeleton"],
+        [17, 4, "skeleton"],
+        [10, 5, "skeletonArcher"],
+        [18, 5, "skeletonArcher"],
     ]
 })
