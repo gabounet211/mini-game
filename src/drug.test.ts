@@ -33,6 +33,15 @@ describe("drugs", () => {
         expect(user.stats.willpower).toBe(4)
     })
 
+    it("keeps the crash when another willpower bonus replaces the drug", () => {
+        const user = hero()
+        takeDrug(user, "volonthium")
+        user.addEffect({ kind: "willpowerUp", amount: 1, turns: 1 }, false)
+        expect(user.stats.willpower).toBe(5)
+        user.endOwnTurn()
+        expect(user.stats.willpower).toBe(4 - drugAmount)
+    })
+
     it("raises knowledge and concentration, then the crash lowers the maximum and the extra concentration is lost", () => {
         const user = hero()
         expect(user.concentration).toBe(7)

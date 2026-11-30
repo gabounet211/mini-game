@@ -213,8 +213,9 @@ export class Piece {
     addEffect(effect: StatusEffect, hostile: boolean) {
         if (hostile && this.hasEffect("immune"))
             return false
+        const crash = this.effects.find(other => other.kind === effect.kind)?.crash
         this.effects = this.effects.filter(other => other.kind !== effect.kind)
-        this.effects.push(effect)
+        this.effects.push(crash && !effect.crash ? { ...effect, crash } : effect)
         this.refreshStats()
         return true
     }
