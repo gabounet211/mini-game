@@ -111,7 +111,7 @@ describe("herbGatherer", () => {
 })
 
 describe("spell complexity", () => {
-    const spell = (name: string) => Object.values(characterClasses).flatMap(characterClass => characterClass.actions).find(action => action.name === name)!
+    const spell = (name: string) => Object.values(characterClasses).flatMap(characterClass => characterClass.actions).find(action => action.spell && action.name === name)!
 
     it("prices concentration from what the spell has to picture, the same at every rank", () => {
         expect(spell("arcaneBolt").concentration).toBe(1)
