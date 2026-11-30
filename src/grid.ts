@@ -82,8 +82,11 @@ export class Grid {
     removeDead() {
         for (const [index, cell] of Object.entries(this.cells)) {
             if (cell instanceof Piece && cell.healt <= 0) {
-                if (cell.lastAttacker && cell.lastAttacker.player !== cell.player)
+                if (cell.lastAttacker && cell.lastAttacker.player !== cell.player) {
                     cell.lastAttacker.kills++
+                    if (cell.config.champion)
+                        cell.lastAttacker.championKill = true
+                }
                 this.cells[index] = true
                 this.dying.push(cell)
                 cell.die().then(() => {

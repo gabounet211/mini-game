@@ -6,9 +6,13 @@ export interface KnownSkill {
     rank: number
     from: string
     mastery?: number
+    awakened?: boolean
 }
 
 export const maxSkillRank = 3
+export const awakeningChance = 0.25
+export const awakeningHealt = 2
+export const awakeningRoll = { next: () => Math.random() }
 export const skillPointsPerLevel = 1
 export const learnCost = 1
 export const masteryToRank: Record<number, number> = { 2: 10, 3: 25 }
@@ -51,12 +55,20 @@ export function baseSkill(character: Character, name: string) {
 export function skillAction(character: Character, name: string) {
     const known = character.skills[name]
     const action = known && classActions(known.from).find(action => action.name === name)
-    return action && rankedAction(action, known.rank)
+    return action && rankedAction(action, effectiveRank(known))
+}
+
+export function effectiveRank(known: KnownSkill) {
+    return known.rank + (known.awakened ? 1 : 0)
 }
 
 export function rankedAction(action: Action, rank: number): Action {
     if (rank <= 1)
         return action
+    if (rank > maxSkillRank) {
+        const top = rankedAction(action, maxSkillRank)
+        return { ...top, bonusDamage: (top.bonusDamage ?? 0) + rank - maxSkillRank }
+    }
     const specific = action.ranks?.[Math.min(rank, maxSkillRank) - 2]
     if (specific)
         return specific
@@ -154,4 +166,18 @@ export function upgradeSkillsForClass(character: Character, previousClass?: stri
         character.equippedSkills[index] = basic.name
     else if (character.equippedSkills.length < skillSlots(character))
         character.equippedSkills.push(basic.name)
+}
+
+export function awakeningCandidate(character: Character, uses: Record<string, number>) {
+    return Object.entries(uses)
+        .filter(([name]) => character.equippedSkills.includes(name) && character.skills[name] && !character.skills[name].awakened)
+        .sort((a, b) => b[1] - a[1])[0]?.[0]
+}
+
+export function tryAwakening(character: Character, uses: Record<string, number>) {
+    const name = awakeningCandidate(character, uses)
+    if (!name || awakeningRoll.next() >= awakeningChance)
+        return undefined
+    character.skills[name].awakened = true
+    return name
 }

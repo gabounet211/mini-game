@@ -35,6 +35,7 @@ export interface PieceConfig {
     animations ?: AnimationClip[],
     color ?: number,
     npc ?: boolean,
+    champion ?: boolean,
 }
 
 export class Piece {
@@ -63,6 +64,8 @@ export class Piece {
     inspiresAllies: boolean
 
     kills = 0
+    championKill = false
+    lowestHealt = Infinity
     damageDealt = 0
     healingDone = 0
     lastAttacker: Piece | undefined
@@ -128,6 +131,7 @@ export class Piece {
 
     set healt(value: number) {
         this.currentHealt = value
+        this.lowestHealt = Math.min(this.lowestHealt, value)
     }
 
     play(name: string, timeScale = 1, once = false) {

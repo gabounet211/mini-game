@@ -10,7 +10,7 @@ import { allEnemiesDefeated, allHeroesDefeated, objectiveText } from "./endCondi
 import { assignHarvest, harvestAmount, isHarvesting, materials, Resource, resourceNames, resources, specialistResources } from "./base"
 import { assignResearch, canFightInjured, canStartResearch, isResearching, researchAmount, researchProjects, reserveSize, startResearch, summonChances, teamBonus } from "./research"
 import { canAfford, Cost, craft, engraveRune, isRecipeUnlocked, dismantle, dismantleValue, recipes, runeCost, upgrade, upgradeCost } from "./forge"
-import { baseSkill, equippedActions, learnableSkills, learnCost, learnSkill, masteryNeeded, maxSkillRank, skillAction, skillSlots, toggleEquipped } from "./skill"
+import { baseSkill, equippedActions, learnableSkills, learnCost, learnSkill, masteryNeeded, maxSkillRank, skillAction, skillSlots, toggleEquipped, effectiveRank } from "./skill"
 import { rankDetails } from "./skillDetails"
 import { brewDrug, drugInfo, drugs, drugStock } from "./drug"
 
@@ -322,10 +322,10 @@ export class Lobby {
             skillName.textContent = this.formatName(name)
             const rank = document.createElement('span')
             rank.className = 'rankPips'
-            rank.title = 'Rank ' + skill.rank + ' / ' + maxSkillRank
-            for (let index = 1; index <= maxSkillRank; index++) {
+            rank.title = 'Rank ' + skill.rank + ' / ' + maxSkillRank + (skill.awakened ? ' · Awakened (+1 rank)' : '')
+            for (let index = 1; index <= Math.max(maxSkillRank, effectiveRank(skill)); index++) {
                 const pip = document.createElement('span')
-                pip.className = 'rankPip' + (index <= skill.rank ? ' filled' : '')
+                pip.className = 'rankPip' + (index <= skill.rank ? ' filled' : '') + (skill.awakened && index === effectiveRank(skill) ? ' awakened' : '')
                 rank.append(pip)
             }
             header.append(skillName, rank)
@@ -425,15 +425,15 @@ export class Lobby {
 
         const status = document.createElement('div')
         status.className = 'heroDetails'
-        status.textContent = (known ? 'Rank ' + known.rank + ' / ' + maxSkillRank : 'Not learned') + ' · numbers use ' + this.heroLabel(trainee) + "'s current stats"
+        status.textContent = (known ? 'Rank ' + known.rank + ' / ' + maxSkillRank + (known.awakened ? ' · Awakened (+1 rank)' : '') : 'Not learned') + ' · numbers use ' + this.heroLabel(trainee) + "'s current stats"
 
         page.append(header, status, ...rankDetails(action, equippedStats(trainee)).map((lines, index) => {
             const rank = document.createElement('div')
             rank.className = 'skillCard skillRank'
-            rank.classList.toggle('equipped', known?.rank === index + 1)
+            rank.classList.toggle('equipped', !!known && effectiveRank(known) === index + 1)
             const rankTitle = document.createElement('div')
             rankTitle.className = 'sheetTitle'
-            rankTitle.textContent = 'Rank ' + (index + 1) + (index === 0 ? '' : ' · changes')
+            rankTitle.textContent = 'Rank ' + (index + 1) + (index === maxSkillRank ? ' · awakening only' : '') + (index === 0 ? '' : ' · changes')
             const list = document.createElement('ul')
             list.className = 'skillLines'
             for (const line of lines) {

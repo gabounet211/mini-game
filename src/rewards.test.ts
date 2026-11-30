@@ -1,9 +1,10 @@
 import { describe, expect, it, vi } from "vitest"
 import { emptyResources } from "./base"
+import { awakeningRoll } from "./skill"
 
 vi.mock("./gltf", () => ({ levels: { keys: () => [], getLevel: (key: string) => ({ introduction: key === "goblins", title: key, materials: key === "champion" ? { mythril: 2, gabounathium: 1 } : undefined }) } }))
 
-const { addExperience, applyCasualties, applyMaterials, applyMastery, applyMvp, combatMvp, mvpMastery, experienceShare, experienceToNextLevel, sacrificeExperience, statPointsPerLevel, totalExperience, transferExperience } = await import("./rewards")
+const { addExperience, applyAwakening, applyCasualties, awakeningTriggers, applyMaterials, applyMastery, applyMvp, combatMvp, mvpMastery, experienceShare, experienceToNextLevel, sacrificeExperience, statPointsPerLevel, totalExperience, transferExperience } = await import("./rewards")
 
 describe("addExperience", () => {
     it("needs 10 × level XP to level up", () => {
@@ -154,6 +155,33 @@ describe("applyMvp", () => {
         const mvp = hero("healer", 1, 4, { standFirm: 1 })
         const save = { roster: [mvp.character] } as unknown as Parameters<typeof applyMvp>[0]
         expect(applyMvp(save, [mvp, hero("other", 2, 0)])).toEqual(["healer is the MVP (1 damage, 4 healing): +" + mvpMastery + " mastery on each skill used", "healer: Stand Firm reached rank 2!"])
+    })
+})
+
+describe("applyAwakening", () => {
+    type Hero = Parameters<typeof applyAwakening>[1][number]
+
+    function hero(healt: number, lowestHealt: number, championKill = false) {
+        const character = { id: "a", entity: "hero", equippedSkills: ["standFirm", "heavyChop"], skills: { standFirm: { rank: 3, from: "farmer", mastery: 0 }, heavyChop: { rank: 1, from: "farmer", mastery: 0 } } }
+        return { character, healt, lowestHealt, championKill, skillUses: { standFirm: 2, heavyChop: 5 } } as unknown as Hero
+    }
+
+    it("gives a chance to awaken the most used skill when surviving at 1 or 2 HP or striking down the champion", () => {
+        expect(awakeningTriggers(hero(4, 2))).toEqual(["survived at 2 HP"])
+        expect(awakeningTriggers(hero(4, 3))).toEqual([])
+        expect(awakeningTriggers(hero(0, 0))).toEqual([])
+        expect(awakeningTriggers(hero(4, 9, true))).toEqual(["struck down the champion"])
+    })
+
+    it("awakens the most used equipped skill on a successful roll", () => {
+        const survivor = hero(3, 1)
+        const save = { roster: [survivor.character] } as unknown as Parameters<typeof applyAwakening>[0]
+        awakeningRoll.next = () => 0.1
+        expect(applyAwakening(save, [survivor])).toEqual(["hero survived at 1 HP: Heavy Chop has awakened!"])
+        expect(survivor.character.skills.heavyChop.awakened).toBe(true)
+        awakeningRoll.next = () => 0.9
+        expect(applyAwakening(save, [hero(3, 1)])).toEqual([])
+        awakeningRoll.next = () => Math.random()
     })
 })
 
