@@ -1,6 +1,6 @@
 import { initSkills, migrateMastery, pruneSkills, skillPointsPerLevel } from "./skill"
 import { Character, createHero, createId } from "./character"
-import { emptyResources, Material } from "./base"
+import { emptyResources, Material, Resource } from "./base"
 
 const saveKey = "miniGameSave"
 const saveVersion = 1

@@ -31,7 +31,7 @@ describe("harvest", () => {
         assignHarvest(data, hunter, "leather")
         assignHarvest(data, soldier, "ore")
         const lines = applyHarvest(data, [soldier.id])
-        expect(data.resources).toEqual({ wood: 0, food: 0, leather: harvestYield + specialistBonus, ore: 0 })
+        expect(data.resources).toEqual({ ...emptyResources(), leather: harvestYield + specialistBonus })
         expect(lines).toHaveLength(1)
     })
 

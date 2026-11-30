@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it } from "vitest"
 import { clearSave, loadOrCreateSave, loadSave, writeSave } from "./save"
+import { emptyResources } from "./base"
 
 beforeEach(() => {
     const store = new Map<string, string>()
@@ -24,7 +25,7 @@ describe("save", () => {
         expect(save.summons).toBe(0)
         expect(save.inventory).toEqual([])
         expect(save.lastTeam).toEqual([])
-        expect(save.resources).toEqual({ wood: 0, food: 0, leather: 0, ore: 0 })
+        expect(save.resources).toEqual(emptyResources())
         expect(save.harvest).toEqual({})
         expect(save.research).toEqual({ progress: 0, done: [] })
         expect(save.roster[0]).toMatchObject({ statPoints: 0, finaleAttempts: [], championsDefeated: [], classChanges: [] })
