@@ -104,6 +104,7 @@ describe("awakened signature skills", () => {
         expect(far.hasEffect("willpowerUp")).toBe(false)
         expect(enemy.hasEffect("willpowerUp")).toBe(false)
     })
+})
 
 describe("awakening conditions", () => {
     it("records, per skill, the enemies reached by one use, the healing and who landed the hit", () => {
