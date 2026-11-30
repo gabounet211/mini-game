@@ -3,7 +3,7 @@ import { Object3D } from "three"
 import { Grid } from "./grid"
 import { concentrationBreakEvent, concentrationRoll, Piece, PieceConfig } from "./piece"
 import { createCharacter } from "./character"
-import { allyBonus, areaAction, canUse, critRoll, cure, healing, hybridAttack, magicalAttack, physicalAttack, spendAction, statusAction, tauntAction, willpowerDrain } from "./action"
+import { allyBonus, areaAction, canUse, critRoll, cure, healing, hybridAttack, magicalAttack, physicalAttack, spendAction, statusAction, tauntAction, willpowerBoost, willpowerDrain } from "./action"
 import { Game } from "./game"
 
 function piece(player: boolean, characterClass?: string) {
@@ -88,6 +88,25 @@ describe("willpowerDrain", () => {
         willpowerDrain("dissonantChord", 2, 2).action(setup([]), enemy, bardWith(9))
         expect(enemy.stats.willpower).toBe(6)
         expect(enemy.maxActionPoints).toBe(maxBefore - 1)
+    })
+
+    it("gives the AP of a willpower boost right away, in the turn it is cast", () => {
+        const ally = enemyWith(5)
+        ally.player = true
+        ally.actionPoints = 0
+        const before = ally.maxActionPoints
+        willpowerBoost("inspireChord", 2, 3).action(setup([]), ally, bardWith(12))
+        expect(ally.maxActionPoints).toBe(before + 1)
+        expect(ally.actionPoints).toBe(1)
+    })
+
+    it("gives no AP to a stunned ally", () => {
+        const ally = enemyWith(5)
+        ally.player = true
+        ally.addEffect({ kind: "stun", amount: 0, turns: 1 }, true)
+        ally.actionPoints = 0
+        willpowerBoost("inspireChord", 2, 3).action(setup([]), ally, bardWith(12))
+        expect(ally.actionPoints).toBe(0)
     })
 
     it("lasts 2 of the target's turns, then restores everything", () => {

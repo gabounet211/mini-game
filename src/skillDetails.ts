@@ -27,6 +27,7 @@ function areaText(shape: AreaShape) {
     switch (shape.kind) {
         case "square": return "a " + shape.size + "x" + shape.size + " square"
         case "radius": return "a radius of " + shape.size
+        case "around": return "every cell within " + shape.size + ", diagonals included"
         case "sweep": return "the target and one cell on each side"
     }
 }

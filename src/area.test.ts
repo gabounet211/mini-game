@@ -31,6 +31,12 @@ function setup(pieces: [x: number, y: number, piece: Piece][]) {
 }
 
 describe("areaCells", () => {
+    it("includes the diagonals with an around shape", () => {
+        const cells = areaCells({ kind: "around", size: 1 }, new Vector2(2, 2), new Vector2(2, 2))
+        expect(cells).toHaveLength(9)
+        expect(cells.some(cell => cell.equals(new Vector2(3, 3)))).toBe(true)
+    })
+
     it("builds a 2x2 square that extends away from the caster", () => {
         expect(keys(areaCells({ kind: "square", size: 2 }, at(0, 0), at(3, 3)))).toEqual(["3,3", "3,4", "4,3", "4,4"])
     })

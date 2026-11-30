@@ -5,6 +5,7 @@ import { direction } from "./movement"
 export type AreaShape =
     | { kind: "square", size: number }
     | { kind: "radius", size: number }
+    | { kind: "around", size: number }
     | { kind: "sweep" }
 
 export function areaCells(shape: AreaShape, from: Vector2, center: Vector2) {
@@ -24,6 +25,13 @@ export function areaCells(shape: AreaShape, from: Vector2, center: Vector2) {
                 for (let y = -shape.size; y <= shape.size; y++)
                     if (Math.abs(x) + Math.abs(y) <= shape.size)
                         cells.push(new Vector2(center.x + x, center.y + y))
+            return cells
+        }
+        case "around": {
+            const cells: Vector2[] = []
+            for (let x = -shape.size; x <= shape.size; x++)
+                for (let y = -shape.size; y <= shape.size; y++)
+                    cells.push(new Vector2(center.x + x, center.y + y))
             return cells
         }
         case "sweep": {

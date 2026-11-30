@@ -282,6 +282,7 @@ export class Selector {
 
         if (!canUse(piece, action))
             return
+        piece.beginSkill(action.name)
         action.action(this.ui.game, target instanceof Piece ? target : undefined, piece, this.grid_pos.clone())
         piece.attack(new Vector3(this.world_pos.x, piece.obj.position.y, this.world_pos.z))
         spendAction(piece, action)

@@ -6,6 +6,7 @@ import { forceMove, inLine, MoveKind } from "./movement"
 import { Grid } from "./grid"
 import { AreaShape, areaCells, piecesInArea } from "./area"
 import { Vector2 } from "three"
+import type { AwakeningCondition } from "./awakening"
 
 
 export interface Action{
@@ -25,6 +26,7 @@ export interface Action{
     friendlyFire? : boolean
     ranks? : Action[]
     awaken? : (action: Action) => Action
+    awakenWhen? : AwakeningCondition
     info? : ActionInfo
 }
 
@@ -146,7 +148,8 @@ export function applyEffect(target: Piece, user: Piece, effect?: EffectSpec) {
     if (!effect || target.healt <= 0)
         return
     const hostile = target.player !== user.player
-    target.addEffect({ ...effect(user), fresh: !hostile }, hostile)
+    if (target.addEffect({ ...effect(user), fresh: !hostile }, hostile) !== false && hostile)
+        user.noteAffected(target)
 }
 
 function physicalDamage(game: Game, user: Piece) {
@@ -335,7 +338,8 @@ export function tauntAction(name: string, cost: number, range: number, costs: Ac
                 return
             for (const piece of piecesInArea(grid, areaCells({ kind: "radius", size: range }, center, center)))
                 if (piece.player !== user.player)
-                    piece.addEffect({ kind: "taunt", amount: 0, turns, source: user }, true)
+                    if (piece.addEffect({ kind: "taunt", amount: 0, turns, source: user }, true) !== false)
+                        user.noteAffected(piece)
         },
     }
 }
