@@ -1,4 +1,5 @@
-import { Action } from "./action"
+import { Action, magicalAttack, physicalAttack } from "./action"
+import { getItem } from "./items"
 import type { Character } from "./character"
 import { characterClasses } from "./characterClass"
 
@@ -84,9 +85,21 @@ export function rankedAction(action: Action, rank: number): Action {
     }
 }
 
+export function weaponAction(character: Character) {
+    const attack = getItem(character.equipment?.weapon ?? "")?.attack
+    const basic = classActions(character.characterClass)[0]?.name
+    const known = basic ? character.skills[basic] : undefined
+    if (!attack || !basic || !known)
+        return undefined
+    const action = (attack.kind === "magical" ? magicalAttack : physicalAttack)(attack.name, 1, attack.range)
+    return { ...rankedAction(action, effectiveRank(known)), masteryOf: basic }
+}
+
 export function equippedActions(character: Character) {
+    const basic = classActions(character.characterClass)[0]?.name
+    const weapon = weaponAction(character)
     return character.equippedSkills
-        .map(name => skillAction(character, name))
+        .map(name => name === basic && weapon ? weapon : skillAction(character, name))
         .filter((action): action is Action => !!action)
 }
 

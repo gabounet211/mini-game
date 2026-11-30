@@ -9,27 +9,47 @@ export interface Item {
     bonuses: Partial<Stats>,
     advanced?: boolean,
     rare?: boolean,
+    attack?: WeaponAttack,
+}
+
+export type WeaponType = "sword" | "bow" | "staff"
+
+export interface WeaponAttack {
+    type: WeaponType,
+    name: string,
+    kind: "physical" | "magical",
+    range: number,
+}
+
+export const weaponAttacks: Record<WeaponType, Omit<WeaponAttack, "range">> = {
+    sword: { type: "sword", name: "swordSlash", kind: "physical" },
+    bow: { type: "bow", name: "bowShot", kind: "physical" },
+    staff: { type: "staff", name: "staffBolt", kind: "magical" },
+}
+
+function weapon(type: WeaponType, range: number): WeaponAttack {
+    return { ...weaponAttacks[type], range }
 }
 
 export const items: Record<string, Item> = {
-    rustySword: { name: "Rusty Sword", slot: "weapon", bonuses: { strength: 2 } },
-    huntingBow: { name: "Hunting Bow", slot: "weapon", bonuses: { dexterity: 2, perception: 1 } },
-    oakStaff: { name: "Oak Staff", slot: "weapon", bonuses: { intelligence: 2 } },
+    rustySword: { name: "Rusty Sword", slot: "weapon", bonuses: { strength: 2 }, attack: weapon("sword", 1) },
+    huntingBow: { name: "Hunting Bow", slot: "weapon", bonuses: { dexterity: 2, perception: 1 }, attack: weapon("bow", 4) },
+    oakStaff: { name: "Oak Staff", slot: "weapon", bonuses: { intelligence: 2 }, attack: weapon("staff", 3) },
     leatherArmor: { name: "Leather Armor", slot: "armor", bonuses: { resistance: 2 } },
     chainMail: { name: "Chain Mail", slot: "armor", bonuses: { resistance: 3, constitution: 1 } },
     apprenticeRobe: { name: "Apprentice Robe", slot: "armor", bonuses: { knowledge: 2, willpower: 1 } },
     ringOfVigor: { name: "Ring of Vigor", slot: "jewelry", bonuses: { constitution: 2 } },
     amuletOfFocus: { name: "Amulet of Focus", slot: "jewelry", bonuses: { willpower: 2 } },
     luckyCharm: { name: "Lucky Charm", slot: "jewelry", bonuses: { perception: 2 } },
-    steelSword: { name: "Steel Sword", slot: "weapon", bonuses: { strength: 4 }, advanced: true },
-    longbow: { name: "Longbow", slot: "weapon", bonuses: { dexterity: 3, perception: 2 }, advanced: true },
-    runedStaff: { name: "Runed Staff", slot: "weapon", bonuses: { intelligence: 4, knowledge: 1 }, advanced: true },
+    steelSword: { name: "Steel Sword", slot: "weapon", bonuses: { strength: 4 }, advanced: true, attack: weapon("sword", 1) },
+    longbow: { name: "Longbow", slot: "weapon", bonuses: { dexterity: 3, perception: 2 }, advanced: true, attack: weapon("bow", 5) },
+    runedStaff: { name: "Runed Staff", slot: "weapon", bonuses: { intelligence: 4, knowledge: 1 }, advanced: true, attack: weapon("staff", 4) },
     plateArmor: { name: "Plate Armor", slot: "armor", bonuses: { resistance: 5, constitution: 2 }, advanced: true },
     silverAmulet: { name: "Silver Amulet", slot: "jewelry", bonuses: { willpower: 3, knowledge: 1 }, advanced: true },
-    mythrilStaff: { name: "Mythril Staff", slot: "weapon", bonuses: { intelligence: 3, knowledge: 2, willpower: 1 }, rare: true },
+    mythrilStaff: { name: "Mythril Staff", slot: "weapon", bonuses: { intelligence: 3, knowledge: 2, willpower: 1 }, rare: true, attack: weapon("staff", 4) },
     mythrilRobe: { name: "Mythril Robe", slot: "armor", bonuses: { knowledge: 3, willpower: 2, resistance: 1 }, rare: true },
     gabounathiumRing: { name: "Gabounathium Ring", slot: "jewelry", bonuses: { willpower: 4 }, rare: true },
-    gabounathiumBlade: { name: "Gabounathium Blade", slot: "weapon", bonuses: { strength: 3, willpower: 3 }, rare: true },
+    gabounathiumBlade: { name: "Gabounathium Blade", slot: "weapon", bonuses: { strength: 3, willpower: 3 }, rare: true, attack: weapon("sword", 1) },
 }
 
 export const classChangeItems: Record<string, { name: string }> = {
