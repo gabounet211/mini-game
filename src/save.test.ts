@@ -19,6 +19,14 @@ describe("save", () => {
         expect(loadSave().roster.map(character => character.id)).toEqual(save.roster.map(character => character.id))
     })
 
+    it("gives a hero from an older save a nation that stays the same on the next load", () => {
+        localStorage.setItem("miniGameSave", JSON.stringify({ version: 1, roster: [{ id: "a", entity: "hero", rarity: "common", characterClass: "farmer", stats: {}, level: 1, experience: 0, equipment: {} }] }))
+        const nation = loadSave().roster[0].nation
+        expect(nation).toBeTruthy()
+        for (let i = 0; i < 5; i++)
+            expect(loadSave().roster[0].nation).toBe(nation)
+    })
+
     it("fills fields missing from an older save", () => {
         localStorage.setItem("miniGameSave", JSON.stringify({ version: 1, roster: [{ entity: "hero", rarity: "common", stats: {}, level: 2, experience: 0, equipment: {} }] }))
         const save = loadSave()

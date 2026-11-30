@@ -2,9 +2,10 @@ import { describe, expect, it } from "vitest"
 import { Object3D } from "three"
 import { Grid } from "./grid"
 import { Piece, PieceConfig } from "./piece"
-import { createCharacter } from "./character"
+import { Character, createCharacter, createHero } from "./character"
 import { Game } from "./game"
-import { applyBonds, bondBonus, bondKey, bondLevel, heroBonds } from "./bond"
+import { applyBonds, bondBonus, bondKey, bondLevel, bondLevelBetween, heroBonds, sameNation } from "./bond"
+import { randomNation } from "./nation"
 import { physicalAttack } from "./action"
 import type { SaveData } from "./save"
 
@@ -12,6 +13,7 @@ function piece(player: boolean, id: string) {
     const config: PieceConfig = { obj: new Object3D(), name: "test", offset: 0, rarity: "common", actions: [] }
     const character = createCharacter("test", "common")
     character.id = id
+    character.nation = undefined
     character.stats = { strength: 4, resistance: 0, constitution: 10, willpower: 3, knowledge: 1, intelligence: 1, dexterity: 4, perception: 0 }
     return new Piece(config, character, player)
 }
@@ -33,7 +35,25 @@ describe("hero bonds", () => {
         expect(bondLevel(4)).toBe(0)
         expect(bondLevel(5)).toBe(1)
         expect(bondLevel(15)).toBe(2)
-        expect(heroBonds({ [bondKey("a", "b")]: 6, [bondKey("a", "c")]: 2, [bondKey("b", "c")]: 20 }, "a")).toEqual({ b: 1 })
+        const [a, b, c] = ["a", "b", "c"].map(id => ({ id, nation: "soh" }) as Character)
+        c.nation = "empire"
+        expect(heroBonds({ [bondKey("a", "c")]: 2, [bondKey("b", "c")]: 20 }, a, [a, b, c])).toEqual({ b: 1 })
+        expect(heroBonds({ [bondKey("a", "b")]: 15 }, a, [a, b, c])).toEqual({ b: 2 })
+    })
+
+    it("starts heroes of the same nation at bond level 1", () => {
+        const knight = { id: "k", nation: "soh" } as Character, guard = { id: "g", nation: "soh" } as Character, brawler = { id: "b", nation: "empire" } as Character
+        expect(sameNation(knight, guard)).toBe(true)
+        expect(bondLevelBetween({}, knight, guard)).toBe(1)
+        expect(bondLevelBetween({}, knight, brawler)).toBe(0)
+        expect(bondLevelBetween({ [bondKey("k", "g")]: 15 }, knight, guard)).toBe(2)
+        expect(sameNation({ id: "x" } as Character, { id: "y" } as Character)).toBe(false)
+    })
+
+    it("gives each hero a nation of its class, or one of the four main regions", () => {
+        expect(randomNation("knight")).toBe("soh")
+        expect(["soh", "alpheim", "empire", "goldenCounts"]).toContain(randomNation("farmer"))
+        expect(createHero("hero").nation).toBeTruthy()
     })
 
     it("counts a combat for every pair of heroes still in the roster", () => {

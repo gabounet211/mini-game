@@ -13,7 +13,8 @@ import { canAfford, Cost, craft, engraveRune, isRecipeUnlocked, dismantle, disma
 import { baseSkill, equippedActions, learnableSkills, learnCost, learnSkill, masteryNeeded, maxSkillRank, skillAction, skillSlots, toggleEquipped, effectiveRank } from "./skill"
 import { rankDetails } from "./skillDetails"
 import { conditionText } from "./awakening"
-import { bondDamage, bondKey, bondLevel, bondThresholds } from "./bond"
+import { bondDamage, bondKey, bondLevel, bondLevelBetween, bondThresholds, sameNation } from "./bond"
+import { nationNames } from "./nation"
 import { brewDrug, drugInfo, drugs, drugStock } from "./drug"
 
 export type Building = "warHall" | "trainingGrounds" | "shrine" | "storehouse" | "fields" | "library" | "forge" | "summoning" | "dwarvenForge"
@@ -1324,7 +1325,7 @@ export class Lobby {
         closeButton.addEventListener('click', () => this.showDetails(undefined))
         this.details.replaceChildren(
             title,
-            this.createSection('Progress', [['Level', character.level], ['Experience', character.experience + '/' + experienceToNextLevel(character.level)], ['Stat points', character.statPoints], ['Talent', character.talent ? this.formatName(character.talent) : '-']]),
+            this.createSection('Progress', [['Level', character.level], ['Experience', character.experience + '/' + experienceToNextLevel(character.level)], ['Stat points', character.statPoints], ['Talent', character.talent ? this.formatName(character.talent) : '-'], ['Nation', character.nation ? nationNames[character.nation] : '-']]),
             this.createSection('Attributes', [['HP', attributes.maxHealt], ['AP', attributes.maxActionPoints], ['Ms', attributes.moveRange], ...(equippedActions(character).some(action => action.concentration) ? [['Concentration', attributes.maxConcentration] as [string, number]] : [])]),
             this.createStatsSection(character),
             this.createEquipmentSection(character),
@@ -1339,12 +1340,12 @@ export class Lobby {
         const rows = this.save.roster
             .filter(other => other !== character)
             .map(other => [other, this.save.bonds?.[bondKey(character.id, other.id)] ?? 0] as [Character, number])
-            .filter(([, combats]) => combats > 0)
-            .sort((a, b) => b[1] - a[1])
+            .filter(([other, combats]) => combats > 0 || sameNation(character, other))
+            .sort((a, b) => bondLevelBetween(this.save.bonds, character, b[0]) - bondLevelBetween(this.save.bonds, character, a[0]) || b[1] - a[1])
             .map(([other, combats]) => {
-                const level = bondLevel(combats)
-                const next = bondThresholds[level]
-                return [this.heroLabel(other), (level ? 'Level ' + level + ' (+' + level * bondDamage + ' damage side by side) · ' : '') + combats + (next ? '/' + next : '') + ' combats together'] as [string, string]
+                const level = bondLevelBetween(this.save.bonds, character, other)
+                const next = bondThresholds[bondLevel(combats)]
+                return [this.heroLabel(other), (level ? 'Level ' + level + ' (+' + level * bondDamage + ' damage side by side) · ' : '') + (sameNation(character, other) ? 'same nation · ' : '') + combats + (next ? '/' + next : '') + ' combats together'] as [string, string]
             })
         return this.createSection('Bonds', rows.length ? rows : [['No bonds yet', 'fight together to bond']])
     }
