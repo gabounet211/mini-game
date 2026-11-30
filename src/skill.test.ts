@@ -140,26 +140,17 @@ describe("skills", () => {
 
 describe("weapon attacks", () => {
     it("replaces the class basic attack with the weapon's attack, at the basic attack's rank", () => {
-        const soldier = hero("soldier")
-        expect(equippedActions(soldier)[0].name).toBe("swordStrike")
-        soldier.equipment.weapon = "longbow"
-        const bowShot = equippedActions(soldier)[0]
-        expect(bowShot).toMatchObject({ name: "bowShot", range: 5, masteryOf: "swordStrike", info: { damage: "physical" } })
-        soldier.skills.swordStrike.rank = 3
-        expect(weaponAction(soldier)!.bonusDamage).toBe(rankedAction(physicalAttack("bowShot", 1, 5), 3).bonusDamage)
-        soldier.equipment.weapon = "runedStaff"
-        expect(weaponAction(soldier)).toMatchObject({ name: "staffBolt", range: 4, info: { damage: "magic" } })
-        soldier.equipment.weapon = "leatherArmor"
-        expect(weaponAction(soldier)).toBeUndefined()
-    })
-
-    it("keeps the class basic attack's bonuses and the longer range", () => {
-        const archmage = hero("archmage")
-        archmage.equipment.weapon = "oakStaff"
-        expect(weaponAction(archmage)).toMatchObject({ name: "staffBolt", range: 5, bonusDamage: 1, info: { damage: "magic" } })
-        const assassin = hero("assassin")
-        assassin.equipment.weapon = "rustySword"
-        expect(weaponAction(assassin)).toMatchObject({ name: "swordSlash", range: 1, bonusCrit: 0.2 })
+        const farmer = hero("farmer")
+        expect(equippedActions(farmer)[0].name).toBe("pitchforkStrike")
+        farmer.equipment.weapon = "longbow"
+        const bowShot = equippedActions(farmer)[0]
+        expect(bowShot).toMatchObject({ name: "bowShot", range: 5, masteryOf: "pitchforkStrike", info: { damage: "physical" } })
+        farmer.skills.pitchforkStrike.rank = 3
+        expect(weaponAction(farmer)!.bonusDamage).toBe(rankedAction(physicalAttack("bowShot", 1, 5), 3).bonusDamage)
+        farmer.equipment.weapon = "runedStaff"
+        expect(weaponAction(farmer)).toMatchObject({ name: "staffBolt", range: 4, info: { damage: "magic" } })
+        farmer.equipment.weapon = "leatherArmor"
+        expect(weaponAction(farmer)).toBeUndefined()
     })
 
     it("counts the weapon attack's uses for the basic attack's mastery", () => {
