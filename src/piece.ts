@@ -38,6 +38,12 @@ export interface PieceConfig {
     champion ?: boolean,
 }
 
+export interface SkillRecord {
+    kills: number
+    mostAffected: number
+    healing: number
+}
+
 export class Piece {
     obj: Object3D
 
@@ -69,6 +75,10 @@ export class Piece {
     damageDealt = 0
     healingDone = 0
     lastAttacker: Piece | undefined
+    lastSkill?: string
+    activeSkill?: string
+    skillRecords: Record<string, SkillRecord> = {}
+    private affected = new Set<Piece>()
     drugUsed?: Drug
 
     private currentHealt: number
@@ -275,6 +285,8 @@ export class Piece {
         this.healt = Math.min(this.maxHealt, this.healt + amount)
         if (healer)
             healer.healingDone += Math.max(0, this.healt - before)
+        if (healer?.activeSkill)
+            healer.skillRecord(healer.activeSkill).healing += Math.max(0, this.healt - before)
     }
 
     takeDamage(amount: number, kind: DamageKind, attacker?: Piece, direct = true) {
@@ -285,12 +297,33 @@ export class Piece {
             return
         }
         this.lastAttacker = attacker
+        if (direct) {
+            this.lastSkill = attacker?.activeSkill
+            attacker?.noteAffected(this)
+        }
         const damage = Math.max(1, amount - damageReduction(this.stats, kind))
         if (attacker && attacker.player !== this.player)
             attacker.damageDealt += Math.min(damage, Math.max(0, this.healt))
         this.healt -= damage
         if (direct)
             this.breakConcentration(attacker)
+    }
+
+    beginSkill(name: string) {
+        this.activeSkill = name
+        this.affected.clear()
+    }
+
+    skillRecord(name: string) {
+        return this.skillRecords[name] ??= { kills: 0, mostAffected: 0, healing: 0 }
+    }
+
+    noteAffected(target: Piece) {
+        if (!this.activeSkill || target.player === this.player)
+            return
+        this.affected.add(target)
+        const record = this.skillRecord(this.activeSkill)
+        record.mostAffected = Math.max(record.mostAffected, this.affected.size)
     }
 
     breakConcentration(attacker?: Piece) {

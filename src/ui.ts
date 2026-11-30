@@ -267,6 +267,7 @@ export class Ui {
                     this.game.selector.startTargeting(element)
                     return
                 }
+                piece.beginSkill(element.name)
                 element.action(this.game, undefined, piece)
                 spendAction(piece, element)
                 this.game.gameLogic.grid.removeDead()

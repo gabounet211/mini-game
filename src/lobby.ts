@@ -12,6 +12,7 @@ import { assignResearch, canFightInjured, canStartResearch, isResearching, resea
 import { canAfford, Cost, craft, engraveRune, isRecipeUnlocked, dismantle, dismantleValue, recipes, runeCost, upgrade, upgradeCost } from "./forge"
 import { baseSkill, equippedActions, learnableSkills, learnCost, learnSkill, masteryNeeded, maxSkillRank, skillAction, skillSlots, toggleEquipped, effectiveRank } from "./skill"
 import { rankDetails } from "./skillDetails"
+import { conditionText } from "./awakening"
 import { brewDrug, drugInfo, drugs, drugStock } from "./drug"
 
 export type Building = "warHall" | "trainingGrounds" | "shrine" | "storehouse" | "fields" | "library" | "forge" | "summoning" | "dwarvenForge"
@@ -427,7 +428,11 @@ export class Lobby {
         status.className = 'heroDetails'
         status.textContent = (known ? 'Rank ' + known.rank + ' / ' + maxSkillRank + (known.awakened ? ' · Awakened (+1 rank)' : '') : 'Not learned') + ' · numbers use ' + this.heroLabel(trainee) + "'s current stats"
 
-        page.append(header, status, ...rankDetails(action, equippedStats(trainee)).map((lines, index) => {
+        const condition = action.awakenWhen
+        const awakening = document.createElement('div')
+        awakening.className = 'heroDetails'
+        awakening.textContent = known?.awakened ? 'Awakened' : condition ? 'Guaranteed awakening: ' + conditionText(condition) : 'Awakens by chance: survive a combat at 1 or 2 HP, or strike down the champion'
+        page.append(header, status, awakening, ...rankDetails(action, equippedStats(trainee)).map((lines, index) => {
             const rank = document.createElement('div')
             rank.className = 'skillCard skillRank'
             rank.classList.toggle('equipped', !!known && effectiveRank(known) === index + 1)

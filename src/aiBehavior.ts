@@ -181,6 +181,7 @@ async function attackWhilePossible(piece: Piece, steps: AiSteps, game: Game) {
             .find(choice => choice.target)
         if (!choice?.target)
             return
+        piece.beginSkill(choice.action.name)
         choice.action.action(game, choice.target, piece)
         piece.attack(choice.target.obj.position)
         spendAction(piece, choice.action)

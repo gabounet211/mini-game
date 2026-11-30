@@ -7,7 +7,7 @@ import { characterClasses } from "./characterClass"
 import { Action, critRoll } from "./action"
 import { Game } from "./game"
 import { awakenedAction } from "./skill"
-import { burningGroundTurns, tauntResistance } from "./awakening"
+import { burningGroundTurns, conditionMet, conditionText, tauntResistance } from "./awakening"
 
 function piece(player: boolean) {
     const config: PieceConfig = { obj: new Object3D(), name: "test", offset: 0, rarity: "common", actions: [] }
@@ -103,5 +103,35 @@ describe("awakened signature skills", () => {
         expect(near.hasEffect("willpowerUp")).toBe(true)
         expect(far.hasEffect("willpowerUp")).toBe(false)
         expect(enemy.hasEffect("willpowerUp")).toBe(false)
+    })
+
+describe("awakening conditions", () => {
+    it("records, per skill, the enemies reached by one use, the healing and who landed the hit", () => {
+        const mage = piece(true), first = piece(false), second = piece(false), ally = piece(true)
+        const { game } = setup([[0, 0, mage], [3, 3, first], [3, 4, second], [2, 3, ally]])
+        const fireball = awakened("elementalist", "fireball")
+        mage.beginSkill("fireball")
+        fireball.action(game, first, mage)
+        expect(mage.skillRecord("fireball").mostAffected).toBe(2)
+        expect(first.lastSkill).toBe("fireball")
+        mage.beginSkill("fireball")
+        fireball.action(game, second, mage)
+        expect(mage.skillRecord("fireball").mostAffected).toBe(2)
+        ally.healt = 1
+        mage.beginSkill("divineHealing")
+        awakened("cleric", "divineHealing").action(game, ally, mage)
+        expect(mage.skillRecord("divineHealing").healing).toBe(4)
+    })
+
+    it("checks and describes a condition", () => {
+        expect(conditionMet({ kills: 5 }, { kills: 5, mostAffected: 0, healing: 0 }, 1)).toBe(true)
+        expect(conditionMet({ kills: 5 }, { kills: 4, mostAffected: 3, healing: 0 }, 9)).toBe(false)
+        expect(conditionMet({ uses: 5 }, undefined, 5)).toBe(true)
+        expect(conditionText({ kills: 5 })).toBe("defeat 5 enemies with it in one combat")
+    })
+
+    it("gives each signature skill a condition", () => {
+        expect(characterClasses.elementalist.actions.find(action => action.name === "fireball")?.awakenWhen).toEqual({ kills: 5 })
+        expect(characterClasses.bard.actions.find(action => action.name === "inspireChord")?.awakenWhen).toEqual({ uses: 5 })
     })
 })

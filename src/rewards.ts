@@ -2,7 +2,8 @@ import { Character } from "./character"
 import { characterClasses } from "./characterClass"
 import { Piece } from "./piece"
 import { loadSave, SaveData, writeSave } from "./save"
-import { addMastery, awakeningHealt, formatSkillName, skillPointsPerLevel, tryAwakening } from "./skill"
+import { addMastery, awakeningHealt, baseSkill, formatSkillName, skillPointsPerLevel, tryAwakening } from "./skill"
+import { conditionMet, conditionText } from "./awakening"
 import { randomItem, itemName, itemSlots } from "./items"
 import { levels } from "./gltf"
 import { applyHarvest, Material, resourceNames } from "./base"
@@ -169,6 +170,14 @@ export function applyAwakening(save: SaveData, heroes: Piece[]) {
         const character = save.roster.find(candidate => candidate.id === hero.character.id)
         if (!character)
             continue
+        for (const [name, uses] of Object.entries(hero.skillUses)) {
+            const known = character.skills[name]
+            const condition = baseSkill(character, name)?.awakenWhen
+            if (!known || known.awakened || !condition || !conditionMet(condition, hero.skillRecords?.[name], uses))
+                continue
+            known.awakened = true
+            lines.push(characterName(character) + ' managed to ' + conditionText(condition) + ': ' + formatSkillName(name) + ' has awakened!')
+        }
         for (const trigger of awakeningTriggers(hero)) {
             const name = tryAwakening(character, hero.skillUses)
             if (name)

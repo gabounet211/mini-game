@@ -183,6 +183,16 @@ describe("applyAwakening", () => {
         expect(applyAwakening(save, [hero(3, 1)])).toEqual([])
         awakeningRoll.next = () => Math.random()
     })
+
+    it("always awakens a skill whose own condition was met", () => {
+        const character = { id: "m", entity: "mage", equippedSkills: ["fireball"], skills: { fireball: { rank: 1, from: "elementalist", mastery: 0 } } }
+        const mage = { character, healt: 9, lowestHealt: 9, championKill: false, skillUses: { fireball: 5 }, skillRecords: { fireball: { kills: 5, mostAffected: 2, healing: 0 } } } as unknown as Hero
+        const save = { roster: [character] } as unknown as Parameters<typeof applyAwakening>[0]
+        awakeningRoll.next = () => 0.9
+        expect(applyAwakening(save, [mage])).toEqual(["mage managed to defeat 5 enemies with it in one combat: Fireball has awakened!"])
+        expect(character.skills.fireball).toMatchObject({ awakened: true })
+        awakeningRoll.next = () => Math.random()
+    })
 })
 
 describe("applyMaterials", () => {
