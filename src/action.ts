@@ -24,6 +24,7 @@ export interface Action{
     area? : AreaShape
     friendlyFire? : boolean
     ranks? : Action[]
+    awaken? : (action: Action) => Action
     info? : ActionInfo
 }
 
@@ -35,6 +36,7 @@ export interface ActionInfo {
     cure?: boolean
     taunt?: number
     zone?: { turns: number, effect: StatusEffect }
+    awakening?: string
 }
 
 export type ActionCosts = Pick<Action, "concentration" | "spell" | "cooldown" | "bonusDamage" | "bonusCrit">
