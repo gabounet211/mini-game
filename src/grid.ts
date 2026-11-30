@@ -1,5 +1,5 @@
 import { BufferAttribute, BufferGeometry, Group, Object3D, PerspectiveCamera, Points, PointsMaterial, Raycaster, Vector2, Vector3 } from "three";
-import { Piece, PieceConfig } from "./piece";
+import { Piece, PieceConfig, phylacteryEvent } from "./piece";
 import { Character } from "./character";
 
 const raycaster = new Raycaster
@@ -81,6 +81,7 @@ export class Grid {
     }
 
     removeDead() {
+        let phylacteryFell = false
         for (const [index, cell] of Object.entries(this.cells)) {
             if (cell instanceof Piece && cell.healt <= 0) {
                 if (cell.lastAttacker && cell.lastAttacker.player !== cell.player) {
@@ -91,12 +92,27 @@ export class Grid {
                         cell.lastAttacker.championKill = true
                 }
                 this.cells[index] = true
+                phylacteryFell ||= !!cell.config.phylactery
                 this.fallen.push(cell)
                 this.dying.push(cell)
                 cell.die().then(() => {
                     this.scene.remove(cell.obj)
                     this.dying.splice(this.dying.indexOf(cell), 1)
                 })
+            }
+        }
+        if (phylacteryFell)
+            this.releaseLiches()
+    }
+
+    private releaseLiches() {
+        for (const side of [true, false]) {
+            const pieces = this.getPieces(side)
+            if (pieces.some(piece => piece.config.phylactery))
+                continue
+            for (const lich of pieces.filter(piece => piece.config.lich && piece.invulnerable)) {
+                lich.invulnerable = false
+                phylacteryEvent.notify(lich)
             }
         }
     }

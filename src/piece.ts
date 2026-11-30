@@ -17,6 +17,7 @@ export const concentrationBreakLoss = 2
 export const concentrationBreakBaseChance = 0.5
 export const concentrationBreakPerWillpower = 0.05
 export const concentrationRoll = { next: () => Math.random() }
+export const phylacteryEvent = { notify: (_lich: Piece) => {} }
 export const concentrationBreakEvent = { notify: (_piece: Piece, _lost: number) => {} }
 
 export function concentrationBreakChance(stats: Stats) {
@@ -39,6 +40,8 @@ export interface PieceConfig {
     undead ?: boolean,
     invulnerable ?: boolean,
     lich ?: boolean,
+    phylactery ?: boolean,
+    maxHealt ?: number,
     moveRange ?: number,
 }
 
@@ -101,7 +104,7 @@ export class Piece {
         this.baseStats = equippedStats(character)
         this.stats = { ...this.baseStats }
         const attributes = deriveAttributes(this.stats)
-        this.maxHealt = attributes.maxHealt
+        this.maxHealt = config.maxHealt ?? attributes.maxHealt
         this.maxActionPoints = attributes.maxActionPoints
         this.moveRange = config.moveRange ?? attributes.moveRange
         const characterClass = character.characterClass ? characterClasses[character.characterClass] : undefined
