@@ -5,8 +5,8 @@ import { applyClassChange } from "./characterClass"
 vi.mock("./gltf", () => ({ levels: { keys: () => [], getLevel: () => ({}) } }))
 
 const { addExperience } = await import("./rewards")
-import { addMastery, baseSkill, equippedActions, learnSkill, masteryToRank, migrateMastery, pruneSkills, rankedAction, skillAction, skillSlots, toggleEquipped } from "./skill"
-import { physicalAttack } from "./action"
+import { addMastery, baseSkill, equippedActions, weaponAction, learnSkill, masteryToRank, migrateMastery, pruneSkills, rankedAction, skillAction, skillSlots, toggleEquipped } from "./skill"
+import { physicalAttack, spendAction } from "./action"
 
 function hero(characterClass: string, skillPoints = 0) {
     const character = createCharacter("hero", "rare", characterClass)
@@ -135,5 +135,36 @@ describe("skills", () => {
         expect(skillAction(tracker, "aimedShot")).toEqual(rankedAction(baseSkill(tracker, "aimedShot")!, 2))
         tracker.skills.aimedShot.rank = 3
         expect(skillAction(tracker, "aimedShot")!.bonusDamage).toBe((rankedAction(baseSkill(tracker, "aimedShot")!, 3).bonusDamage ?? 0) + 1)
+    })
+})
+
+describe("weapon attacks", () => {
+    it("replaces the class basic attack with the weapon's attack, at the basic attack's rank", () => {
+        const soldier = hero("soldier")
+        expect(equippedActions(soldier)[0].name).toBe("swordStrike")
+        soldier.equipment.weapon = "longbow"
+        const bowShot = equippedActions(soldier)[0]
+        expect(bowShot).toMatchObject({ name: "bowShot", range: 5, masteryOf: "swordStrike", info: { damage: "physical" } })
+        soldier.skills.swordStrike.rank = 3
+        expect(weaponAction(soldier)!.bonusDamage).toBe(rankedAction(physicalAttack("bowShot", 1, 5), 3).bonusDamage)
+        soldier.equipment.weapon = "runedStaff"
+        expect(weaponAction(soldier)).toMatchObject({ name: "staffBolt", range: 4, info: { damage: "magic" } })
+        soldier.equipment.weapon = "leatherArmor"
+        expect(weaponAction(soldier)).toBeUndefined()
+    })
+
+    it("keeps the class basic attack's bonuses and the longer range", () => {
+        const archmage = hero("archmage")
+        archmage.equipment.weapon = "oakStaff"
+        expect(weaponAction(archmage)).toMatchObject({ name: "staffBolt", range: 5, bonusDamage: 1, info: { damage: "magic" } })
+        const assassin = hero("assassin")
+        assassin.equipment.weapon = "rustySword"
+        expect(weaponAction(assassin)).toMatchObject({ name: "swordSlash", range: 1, bonusCrit: 0.2 })
+    })
+
+    it("counts the weapon attack's uses for the basic attack's mastery", () => {
+        const piece = { actionPoints: 3, concentration: 0, skillUses: {}, cooldowns: new Map() } as unknown as Parameters<typeof spendAction>[0]
+        spendAction(piece, { ...physicalAttack("bowShot", 1, 4), masteryOf: "swordStrike" })
+        expect(piece.skillUses).toEqual({ swordStrike: 1 })
     })
 })
