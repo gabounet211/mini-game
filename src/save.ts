@@ -23,6 +23,7 @@ export interface SaveData {
     researchers: string[],
     research: ResearchState,
     consumables?: Partial<Record<Drug, number>>,
+    bonds?: Record<string, number>,
 }
 
 export interface ResearchState {
@@ -58,7 +59,7 @@ export function loadSave(): SaveData {
                 }
                 return character
             })
-            return { roster, summons: data.summons ?? 0, inventory: data.inventory ?? [], unlockedLevels: migrateUnlockedLevels(data), lastTeam: data.lastTeam ?? [], memorial: data.memorial ?? [], resources: { ...emptyResources(), ...data.resources }, harvest: data.harvest ?? {}, researchers: data.researchers ?? [], research: { progress: 0, done: [], ...data.research }, consumables: data.consumables ?? {} }
+            return { roster, summons: data.summons ?? 0, inventory: data.inventory ?? [], unlockedLevels: migrateUnlockedLevels(data), lastTeam: data.lastTeam ?? [], memorial: data.memorial ?? [], resources: { ...emptyResources(), ...data.resources }, harvest: data.harvest ?? {}, researchers: data.researchers ?? [], research: { progress: 0, done: [], ...data.research }, consumables: data.consumables ?? {}, bonds: data.bonds ?? {} }
         }
     } catch (error) {
         console.warn("Save could not be loaded", error)
