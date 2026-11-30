@@ -11,6 +11,7 @@ describe("harvest", () => {
     it("gives villager classes a bonus on their own resource", () => {
         const lumberjack = createCharacter("hero", "common", "lumberjack")
         expect(harvestAmount(lumberjack, "wood")).toBe(harvestYield + specialistBonus)
+        expect(harvestAmount({ ...lumberjack, characterClass: "herbGatherer" }, "herbs")).toBe(harvestYield + specialistBonus)
         expect(harvestAmount(lumberjack, "food")).toBe(harvestYield)
     })
 

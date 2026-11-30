@@ -12,6 +12,7 @@ import { assignResearch, canFightInjured, canStartResearch, isResearching, resea
 import { canAfford, Cost, craft, engraveRune, isRecipeUnlocked, dismantle, dismantleValue, recipes, runeCost, upgrade, upgradeCost } from "./forge"
 import { baseSkill, equippedActions, learnableSkills, learnCost, learnSkill, masteryNeeded, maxSkillRank, skillAction, skillSlots, toggleEquipped } from "./skill"
 import { rankDetails } from "./skillDetails"
+import { brewDrug, drugInfo, drugs, drugStock } from "./drug"
 
 export type Building = "warHall" | "trainingGrounds" | "shrine" | "storehouse" | "fields" | "library" | "forge" | "summoning" | "dwarvenForge"
 
@@ -34,6 +35,7 @@ const campLooks: Record<Resource, [string, string]> = {
     food: ["Farm", "#8A7A2E"],
     leather: ["Hunting Lodge", "#8A4E36"],
     ore: ["Mine", "#4E5466"],
+    herbs: ["Herb Garden", "#4E7A3A"],
 }
 
 const itemFilters: [ItemSlot | "classItem" | "all", string][] = [["all", "All"], ["weapon", "Weapons"], ["armor", "Armor"], ["jewelry", "Jewelry"], ["classItem", "Class items"]]
@@ -921,9 +923,33 @@ export class Lobby {
             projects.append(card)
         }
 
+        const drugsTitle = document.createElement('div')
+        drugsTitle.className = 'sheetTitle'
+        drugsTitle.textContent = 'Apothecary · in combat, each hero can take one drug (1 AP); when it wears off, the opposite effect lasts as long'
+        const drugCards = document.createElement('div')
+        drugCards.className = 'skillGrid'
+        for (const drug of drugs) {
+            const info = drugInfo[drug]
+            const card = document.createElement('div')
+            card.className = 'skillCard'
+            const title = document.createElement('span')
+            title.className = 'plaqueName'
+            title.textContent = info.name + ' · ' + drugStock(this.save, drug) + ' in stock'
+            const description = document.createElement('span')
+            description.className = 'heroDetails'
+            description.textContent = info.description
+            const brewButton = document.createElement('button')
+            brewButton.className = 'researchButton'
+            brewButton.textContent = 'Prepare'
+            brewButton.disabled = !canAfford(this.save, info.recipe)
+            brewButton.addEventListener('click', () => this.updateTrainee(() => brewDrug(this.save, drug)))
+            card.append(title, description, this.createCostChips(info.recipe), brewButton)
+            drugCards.append(card)
+        }
+
         const column = document.createElement('div')
         column.className = 'companyColumn'
-        column.append(this.renderStock(), status, projectsTitle, projects)
+        column.append(this.renderStock(), status, projectsTitle, projects, drugsTitle, drugCards)
         return [column]
     }
 

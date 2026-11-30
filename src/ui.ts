@@ -273,7 +273,7 @@ export class Ui {
                 if (piece.healt <= 0)
                     this.game.selector.unselect()
                 else
-                    this.setActions(actions)
+                    this.setActions(piece.actions)
             }
             )
         }

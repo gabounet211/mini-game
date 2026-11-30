@@ -7,6 +7,7 @@ import { randomItem, itemName, itemSlots } from "./items"
 import { levels } from "./gltf"
 import { applyHarvest, Material, resourceNames } from "./base"
 import { applyResearch } from "./research"
+import { applyDrugUse } from "./drug"
 
 export const killExperience = 6
 export const victoryExperience = 3
@@ -156,6 +157,7 @@ export function applyMvp(save: SaveData, heroes: Piece[]) {
 export function grantDefeatResults(heroes: Piece[], levelKey: string) {
     const save = loadSave()
     const lines = [...applyHarvest(save, heroes.map(hero => hero.character.id)), ...applyResearch(save, heroes.map(hero => hero.character.id)), ...applyCasualties(save, heroes, levelKey), ...applyMastery(save, heroes), ...applyMvp(save, heroes)]
+    applyDrugUse(save, heroes)
     for (const hero of heroes) {
         const character = save.roster.find(candidate => candidate.id === hero.character.id)
         if (character)
@@ -175,6 +177,7 @@ export function applyMaterials(save: SaveData, levelKey: string) {
 export function grantVictoryRewards(heroes: Piece[], levelKey: string) {
     const save = loadSave()
     const lines = [...applyHarvest(save, heroes.map(hero => hero.character.id)), ...applyResearch(save, heroes.map(hero => hero.character.id)), ...applyCasualties(save, heroes, levelKey), ...applyMastery(save, heroes), ...applyMvp(save, heroes)]
+    applyDrugUse(save, heroes)
     const keys = levels.keys()
     const nextUnlocked = Math.min(keys.length, keys.indexOf(levelKey) + 2)
     if (nextUnlocked > save.unlockedLevels) {

@@ -1,6 +1,7 @@
 import { initSkills, migrateMastery, pruneSkills, skillPointsPerLevel } from "./skill"
 import { Character, createHero, createId } from "./character"
 import { emptyResources, Material, Resource } from "./base"
+import type { Drug } from "./drug"
 
 const saveKey = "miniGameSave"
 const saveVersion = 1
@@ -21,6 +22,7 @@ export interface SaveData {
     harvest: Record<string, Resource>,
     researchers: string[],
     research: ResearchState,
+    consumables?: Partial<Record<Drug, number>>,
 }
 
 export interface ResearchState {
@@ -56,7 +58,7 @@ export function loadSave(): SaveData {
                 }
                 return character
             })
-            return { roster, summons: data.summons ?? 0, inventory: data.inventory ?? [], unlockedLevels: migrateUnlockedLevels(data), lastTeam: data.lastTeam ?? [], memorial: data.memorial ?? [], resources: { ...emptyResources(), ...data.resources }, harvest: data.harvest ?? {}, researchers: data.researchers ?? [], research: { progress: 0, done: [], ...data.research } }
+            return { roster, summons: data.summons ?? 0, inventory: data.inventory ?? [], unlockedLevels: migrateUnlockedLevels(data), lastTeam: data.lastTeam ?? [], memorial: data.memorial ?? [], resources: { ...emptyResources(), ...data.resources }, harvest: data.harvest ?? {}, researchers: data.researchers ?? [], research: { progress: 0, done: [], ...data.research }, consumables: data.consumables ?? {} }
         }
     } catch (error) {
         console.warn("Save could not be loaded", error)
