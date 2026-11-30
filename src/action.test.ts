@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it } from "vitest"
 import { Object3D } from "three"
 import { Grid } from "./grid"
-import { concentrationRoll, Piece, PieceConfig } from "./piece"
+import { concentrationBreakEvent, concentrationRoll, Piece, PieceConfig } from "./piece"
 import { createCharacter } from "./character"
 import { allyBonus, areaAction, canUse, critRoll, cure, healing, hybridAttack, magicalAttack, physicalAttack, spendAction, statusAction, tauntAction, willpowerDrain } from "./action"
 import { Game } from "./game"
@@ -29,6 +29,7 @@ function setup(pieces: [x: number, y: number, piece: Piece][]) {
 beforeEach(() => {
     critRoll.next = () => 1
     concentrationRoll.next = () => 1
+    concentrationBreakEvent.notify = () => {}
 })
 
 describe("allyBonus", () => {
@@ -243,6 +244,20 @@ describe("concentration and cooldowns", () => {
         mage.takeDamage(2, "magic", enemy, false)
         physicalAttack("strike", 1, 1).action(setup([]), mage, ally)
         expect(mage.concentration).toBe(4)
+    })
+
+    it("tells the game how much concentration was lost", () => {
+        const mage = piece(true)
+        const enemy = piece(false)
+        mage.usesConcentration = true
+        mage.concentration = 1
+        const losses: number[] = []
+        concentrationBreakEvent.notify = (_piece, lost) => losses.push(lost)
+        concentrationRoll.next = () => 0
+        physicalAttack("strike", 1, 1).action(setup([]), mage, enemy)
+        physicalAttack("strike", 1, 1).action(setup([]), mage, enemy)
+        expect(mage.concentration).toBe(0)
+        expect(losses).toEqual([1])
     })
 })
 

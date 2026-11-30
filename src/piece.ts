@@ -16,6 +16,7 @@ export const concentrationBreakLoss = 2
 export const concentrationBreakBaseChance = 0.5
 export const concentrationBreakPerWillpower = 0.05
 export const concentrationRoll = { next: () => Math.random() }
+export const concentrationBreakEvent = { notify: (_piece: Piece, _lost: number) => {} }
 
 export function concentrationBreakChance(stats: Stats) {
     return Math.max(0, concentrationBreakBaseChance - stats.willpower * concentrationBreakPerWillpower)
@@ -282,7 +283,10 @@ export class Piece {
     breakConcentration(attacker?: Piece) {
         if (!this.usesConcentration || !attacker || attacker.player === this.player || this.healt <= 0)
             return
-        if (concentrationRoll.next() < concentrationBreakChance(this.stats))
-            this.concentration = Math.max(0, this.concentration - concentrationBreakLoss)
+        if (this.concentration <= 0 || concentrationRoll.next() >= concentrationBreakChance(this.stats))
+            return
+        const lost = Math.min(this.concentration, concentrationBreakLoss)
+        this.concentration -= lost
+        concentrationBreakEvent.notify(this, lost)
     }
 }
