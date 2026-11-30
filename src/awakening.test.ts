@@ -106,6 +106,19 @@ describe("awakened signature skills", () => {
     })
 })
 
+describe("ground slam", () => {
+    it("hits the 8 cells around the juggernaut, diagonals included", () => {
+        const juggernaut = piece(true), diagonal = piece(false), far = piece(false)
+        const { game } = setup([[2, 2, juggernaut], [3, 3, diagonal], [4, 4, far]])
+        const groundSlam = characterClasses.juggernaut.actions.find(action => action.name === "groundSlam")!
+        expect(groundSlam.needsTarget).toBe(false)
+        const before = diagonal.healt
+        groundSlam.action(game, undefined, juggernaut)
+        expect(diagonal.healt).toBeLessThan(before)
+        expect(far.healt).toBe(far.maxHealt)
+    })
+})
+
 describe("awakening conditions", () => {
     it("records, per skill, the enemies reached by one use, the healing and who landed the hit", () => {
         const mage = piece(true), first = piece(false), second = piece(false), ally = piece(true)

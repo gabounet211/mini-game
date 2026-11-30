@@ -237,7 +237,7 @@ export const characterClasses: Record<string, CharacterClass> = {
         byRank(rank => statusAction("ironSkin", 2, 0, { cooldown: 2 }, "self", effect("resistanceUp", rank === 3 ? 2 : 1, rank === 1 ? 3 : 4))),
         byRank(rank => statusAction("unstoppable", 2, 0, { cooldown: rank === 3 ? 2 : 3 }, "self", effect("immune", rank === 1 ? 1 : 2))),
         byRank(rank => moveAction("bodyCheck", 2, 1, { cooldown: rank === 3 ? 0 : 1 }, { kind: "push", cells: rank === 1 ? 2 : 3, damage: true })),
-        byRank(rank => areaAction("groundSlam", 3, 1, { cooldown: rank === 1 ? 3 : 2 }, { shape: { kind: "radius", size: 1 }, damage: "physical", effect: rank === 3 ? effect("stun", 1) : undefined })),
+        byRank(rank => areaAction("groundSlam", 3, 0, { cooldown: rank === 1 ? 3 : 2 }, { shape: { kind: "around", size: 1 }, damage: "physical", effect: rank === 3 ? effect("stun", 1) : undefined })),
         byRank(rank => moveAction("juggernautCharge", 3, rank === 1 ? 4 : 5, { cooldown: 3 }, { kind: "dash", line: true, damage: true, effect: rank === 3 ? effect("stun", 1) : undefined })),
     ], statWeights: {}, minimums: { constitution: 8, resistance: 6 } },
     sage: { name: "Sage", tier: 4, actions: [
