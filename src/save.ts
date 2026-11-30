@@ -1,5 +1,6 @@
 import { initSkills, migrateMastery, pruneSkills, skillPointsPerLevel } from "./skill"
 import { randomNation } from "./nation"
+import { canWield } from "./characterClass"
 import { Character, createHero, createId } from "./character"
 import { emptyResources, Material, Resource } from "./base"
 import type { Drug } from "./drug"
@@ -61,8 +62,14 @@ export function loadSave(): SaveData {
                 }
                 return character
             })
-            const loaded: SaveData = { roster, summons: data.summons ?? 0, inventory: data.inventory ?? [], unlockedLevels: migrateUnlockedLevels(data), lastTeam: data.lastTeam ?? [], memorial: data.memorial ?? [], resources: { ...emptyResources(), ...data.resources }, harvest: data.harvest ?? {}, researchers: data.researchers ?? [], research: { progress: 0, done: [], ...data.research }, consumables: data.consumables ?? {}, bonds: data.bonds ?? {} }
-            if (data.roster.some((stored: Character) => !stored.nation))
+            const inventory: string[] = data.inventory ?? []
+            const unwieldable = roster.filter(character => character.equipment?.weapon && !canWield(character, character.equipment.weapon))
+            for (const character of unwieldable) {
+                inventory.push(character.equipment.weapon!)
+                character.equipment.weapon = undefined
+            }
+            const loaded: SaveData = { roster, summons: data.summons ?? 0, inventory, unlockedLevels: migrateUnlockedLevels(data), lastTeam: data.lastTeam ?? [], memorial: data.memorial ?? [], resources: { ...emptyResources(), ...data.resources }, harvest: data.harvest ?? {}, researchers: data.researchers ?? [], research: { progress: 0, done: [], ...data.research }, consumables: data.consumables ?? {}, bonds: data.bonds ?? {} }
+            if (unwieldable.length || data.roster.some((stored: Character) => !stored.nation))
                 writeSave(loaded)
             return loaded
         }

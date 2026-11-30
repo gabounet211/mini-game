@@ -1,7 +1,7 @@
 import { Action } from "./action"
 import { getItem } from "./items"
 import type { Character } from "./character"
-import { characterClasses, weaponAttackAction } from "./characterClass"
+import { canWield, characterClasses, weaponAttackAction } from "./characterClass"
 
 export interface KnownSkill {
     rank: number
@@ -86,12 +86,17 @@ export function rankedAction(action: Action, rank: number): Action {
 }
 
 export function weaponAction(character: Character) {
-    const attack = getItem(character.equipment?.weapon ?? "")?.attack
+    const weapon = character.equipment?.weapon
+    const attack = weapon && canWield(character, weapon) ? getItem(weapon)?.attack : undefined
     const basic = classActions(character.characterClass)[0]
     const known = basic ? character.skills[basic.name] : undefined
     if (!attack || !basic || !known)
         return undefined
     return { ...rankedAction(weaponAttackAction(attack, basic), effectiveRank(known)), masteryOf: basic.name }
+}
+
+export function weaponReplaces(character: Character) {
+    return weaponAction(character)?.masteryOf
 }
 
 export function equippedActions(character: Character) {

@@ -2,7 +2,7 @@ import { Action, areaAction, cure, groundZoneAction, tauntAction, effect, healin
 import { Rarity, Stats, StatWeights } from "./stats"
 import { maxSkillRank, upgradeSkillsForClass } from "./skill"
 import { Character } from "./character"
-import type { WeaponAttack } from "./items"
+import { getItem, type WeaponAttack, type WeaponType } from "./items"
 import { bloodWhirl, burningGround, chorus, ironProvocation, sanctuary, sureShot, withAwakening } from "./awakening"
 
 export interface CharacterClass {
@@ -383,6 +383,24 @@ export function weaponAttackAction(attack: WeaponAttack, basic: Action) {
     return attack.kind === "magical" ? magicalAttack(attack.name, 1, range, costs) : physicalAttack(attack.name, 1, range, costs)
 }
 
+export const classWeapons: Record<string, WeaponType[]> = {
+    soldier: ["sword"], apprentice: ["staff"], bard: ["sword"], scout: ["bow", "sword"], tracker: ["bow"],
+    healer: ["staff"], guard: ["sword"], brawler: ["sword"], scholar: ["staff"], mercenary: ["sword", "bow"],
+    shieldbearer: ["sword"], warden: ["sword"], exorcist: ["staff"], alchemist: ["staff"], mageblade: ["sword", "staff"],
+    duelist: ["sword"], sharpshooter: ["bow"], skald: ["sword"],
+    berserker: ["sword"], elementalist: ["staff"], cleric: ["staff"], knight: ["sword"], juggernaut: ["sword"],
+    sage: ["staff"], ranger: ["bow", "sword"], marksman: ["bow"], warlord: ["sword"], paladin: ["sword"],
+    gladiator: ["sword"], inquisitor: ["sword", "staff"], runesmith: ["sword", "staff"], spellblade: ["sword", "staff"],
+    assassin: ["sword", "bow"], beastmaster: ["bow", "sword"],
+    ravager: ["sword"], archmage: ["staff"], saint: ["staff"],
+}
+
+export function canWield(character: Character, itemKey: string) {
+    const attack = getItem(itemKey)?.attack
+    const allowed = character.characterClass ? classWeapons[character.characterClass] : undefined
+    return !attack || !allowed || allowed.includes(attack.type)
+}
+
 export const classChangeLevels = [6, 12]
 
 export const maxClassChanges = classChangeLevels.length
@@ -455,6 +473,10 @@ export function applyClassChange(character: Character, classKey: string, invento
     const previousClass = character.characterClass
     character.characterClass = classKey
     character.classChanges.push(chapter)
+    if (character.equipment.weapon && !canWield(character, character.equipment.weapon)) {
+        inventory.push(character.equipment.weapon)
+        character.equipment.weapon = undefined
+    }
     upgradeSkillsForClass(character, previousClass)
     return true
 }
