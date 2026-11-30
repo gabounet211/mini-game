@@ -37,6 +37,8 @@ export interface PieceConfig {
     npc ?: boolean,
     champion ?: boolean,
     undead ?: boolean,
+    invulnerable ?: boolean,
+    lich ?: boolean,
     moveRange ?: number,
 }
 
@@ -71,6 +73,7 @@ export class Piece {
     name: string
     inspiresAllies: boolean
     slaysUndead: boolean
+    invulnerable: boolean
 
     kills = 0
     championKill = false
@@ -106,6 +109,7 @@ export class Piece {
         this.name = config.characterClass ? config.name : characterClass?.name ?? config.name
         this.inspiresAllies = !!characterClass?.inspiresAllies
         this.slaysUndead = !!characterClass?.slaysUndead
+        this.invulnerable = !!config.invulnerable
         this.currentHealt = this.maxHealt
         this.actionPoints = this.maxActionPoints
         this.movePoints = this.moveRange
@@ -306,6 +310,8 @@ export class Piece {
             protector.breakConcentration(attacker)
             return
         }
+        if (this.invulnerable)
+            return
         if (direct && this.config.undead && attacker?.slaysUndead)
             amount += undeadBonus
         this.lastAttacker = attacker

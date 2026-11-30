@@ -9,6 +9,7 @@ export class Grid {
     private seeThrough = new Set<string>();
     private planes: Object3D[]
     private dying: Piece[] = []
+    readonly fallen: Piece[] = []
     public readonly scene: Group = new Group();
 
     constructor(public readonly map: Group) {
@@ -90,6 +91,7 @@ export class Grid {
                         cell.lastAttacker.championKill = true
                 }
                 this.cells[index] = true
+                this.fallen.push(cell)
                 this.dying.push(cell)
                 cell.die().then(() => {
                     this.scene.remove(cell.obj)
