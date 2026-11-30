@@ -2,6 +2,7 @@ import { Action, canUse, describeAction, spendAction } from "./action"
 import { objectiveText } from "./endCondition"
 import { Game } from "./game"
 import { Piece } from "./piece"
+import { undeadBonus } from "./characterClass"
 import { describeEffect } from "./effect"
 import { itemName } from "./items"
 import { SettingMenu } from "./settingMenu"
@@ -106,7 +107,7 @@ export class Ui {
             this.createSection('Attributes', [...(piece.effects.length ? [['Effects', piece.effects.map(describeEffect).join(', ')] as [string, string]] : []), ['Level', piece.character.level], ['Talent', piece.character.talent ? this.formatName(piece.character.talent) : '-'], ['Ms', piece.movePoints + ' / ' + piece.moveRange]]),
             this.createSection('Stats', Object.entries(piece.stats).map(([name, value]) => [this.formatName(name), value]), 'sheetGrid'),
             this.createSection('Equipment', [['Weapon', (piece.character.equipment.weapon ? itemName(piece.character.equipment.weapon) : '-')], ['Armor', (piece.character.equipment.armor ? itemName(piece.character.equipment.armor) : '-')], ['Jewelry', (piece.character.equipment.jewelry ? itemName(piece.character.equipment.jewelry) : '-')]]),
-            this.createSection('Actions', [...(piece.inspiresAllies ? [['Inspire allies', '+1 damage'] as [string, string]] : []), ...piece.actions.map(action => [this.formatName(action.name), describeAction(action)] as [string, string])], 'sheetActions'),
+            this.createSection('Actions', [...(piece.inspiresAllies ? [['Inspire allies', '+1 damage'] as [string, string]] : []), ...(piece.slaysUndead ? [['Slays undead', '+' + undeadBonus + ' damage'] as [string, string]] : []), ...(piece.config.undead ? [['Undead', 'no doubt: ignores willpower loss'] as [string, string]] : []), ...piece.actions.map(action => [this.formatName(action.name), describeAction(action)] as [string, string])], 'sheetActions'),
         )
     }
 

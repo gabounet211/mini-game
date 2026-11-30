@@ -76,6 +76,27 @@ export function nearestTarget(piece: Piece, candidates: Piece[], game: Game) {
     return best
 }
 
+export function sharedTarget(piece: Piece, candidates: Piece[], game: Game) {
+    const grid = game.gameLogic.grid
+    const members = grid.getPieces(piece.player)
+        .map(ally => grid.getPosition(ally))
+        .filter((pos): pos is Vector2 => !!pos)
+    let focus: Piece | undefined
+    let focusDistance = Infinity
+    for (const enemy of grid.getPieces(!piece.player)) {
+        const pos = grid.getPosition(enemy)
+        if (!pos)
+            continue
+        const distances = grid.distanceMap(pos)
+        const distance = members.reduce((sum, member) => sum + (distances.get(member) ?? 500), 0)
+        if (distance < focusDistance) {
+            focus = enemy
+            focusDistance = distance
+        }
+    }
+    return focus && candidates.includes(focus) ? focus : nearestTarget(piece, candidates, game)
+}
+
 export function weakestInRange(piece: Piece, candidates: Piece[], game: Game) {
     const from = game.gameLogic.grid.getPosition(piece)
     const inRange = from ? candidates.filter(candidate => canAttackFrom(piece, from, candidate, game)) : []

@@ -6,7 +6,7 @@ import { Group } from "three";
 import { Levels } from "./level";
 import { basicAttack, effect, magicalAttack, physicalAttack } from "./action";
 import { allHeroesDefeated, anyOf, keepAlive, pieceDefeated, reachCells, roundLimit, surviveRounds } from "./endCondition";
-import { approachTarget, createBehavior, delayedInitiative, nearestFirstInitiative, nearestTarget, randomInitiative, stayBehind, stayBehindAllies, weakestInRange } from "./aiBehavior";
+import { approachTarget, createBehavior, delayedInitiative, nearestFirstInitiative, nearestTarget, randomInitiative, sharedTarget, stayBehind, stayBehindAllies, weakestInRange } from "./aiBehavior";
 import { Piece } from "./piece";
 
 const goblinBehavior = createBehavior({
@@ -39,6 +39,18 @@ const banditApprenticeBehavior = createBehavior({
     initiative: delayedInitiative(2000),
 })
 
+const zombieBehavior = createBehavior({
+    chooseTarget: nearestTarget,
+    chooseDestination: approachTarget,
+    initiative: randomInitiative,
+})
+
+const undeadBehavior = createBehavior({
+    chooseTarget: sharedTarget,
+    chooseDestination: approachTarget,
+    initiative: nearestFirstInitiative,
+})
+
 const loader = new GLTFLoader();
 
 export const gltf = await loader.loadAsync(asset)
@@ -67,6 +79,9 @@ const goblinChiefModel = { obj: championModel, offset: 0, animations: characterG
 const goblinBruteModel = { obj: championModel, offset: 0, animations: characterGltf.animations, color: 0x4f8f35 }
 const villagerModel = { obj: characterModel, offset: 0, animations: characterGltf.animations, color: 0xd8b27a }
 const merchantModel = { obj: characterModel, offset: 0, animations: characterGltf.animations, color: 0x6a5acd }
+const zombieModel = { obj: characterModel, offset: 0, animations: characterGltf.animations, color: 0x7a8b5e }
+const skeletonModel = { obj: characterModel, offset: 0, animations: characterGltf.animations, color: 0xd9d2bf }
+const forgottenKnightModel = { obj: characterModel, offset: 0, animations: characterGltf.animations, color: 0x5d6673 }
 
 export const levels = new Levels(maps, {
     hero: {
@@ -167,6 +182,39 @@ export const levels = new Levels(maps, {
         behavior: marcoBehavior,
         champion: true,
         ...banditLeaderModel,
+    },
+    zombie: {
+        name: "Zombie",
+        rarity: "common",
+        undead: true,
+        moveRange: 2,
+        behavior: zombieBehavior,
+        actions: [physicalAttack("zombieClaw", 1, 1)],
+        ...zombieModel,
+    },
+    skeleton: {
+        name: "Skeleton",
+        rarity: "rare",
+        undead: true,
+        behavior: undeadBehavior,
+        actions: [physicalAttack("boneSlash", 1, 1)],
+        ...skeletonModel,
+    },
+    skeletonArcher: {
+        name: "Skeleton Archer",
+        rarity: "rare",
+        undead: true,
+        behavior: undeadBehavior,
+        actions: [physicalAttack("boneShot", 1, 4)],
+        ...skeletonModel,
+    },
+    forgottenKnight: {
+        name: "Forgotten Knight",
+        rarity: "rare",
+        characterClass: "knight",
+        undead: true,
+        behavior: undeadBehavior,
+        ...forgottenKnightModel,
     },
 })
 

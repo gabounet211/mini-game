@@ -3,7 +3,7 @@ import { Object3D, Vector2 } from "three"
 import { Grid } from "./grid"
 import { Piece, PieceConfig } from "./piece"
 import { createCharacter } from "./character"
-import { delayedInitiative, nearestFirstInitiative, stayBehind, stayBehindAllies, weakestInRange } from "./aiBehavior"
+import { delayedInitiative, nearestFirstInitiative, sharedTarget, stayBehind, stayBehindAllies, weakestInRange } from "./aiBehavior"
 import { Game } from "./game"
 import { physicalAttack } from "./action"
 
@@ -106,5 +106,27 @@ describe("initiative", () => {
         const game = setup(15, [[7, 0, hero], [7, 3, near], [7, 12, far], [7, 1, marco]])
         expect(nearestFirstInitiative(near, game)).toBeLessThan(nearestFirstInitiative(far, game))
         expect(delayedInitiative(1000)(marco, game)).toBeGreaterThan(nearestFirstInitiative(far, game))
+    })
+})
+
+describe("sharedTarget", () => {
+    it("makes every skeleton pick the same hero, the closest to the whole group", () => {
+        const first = piece(false, 1)
+        const second = piece(false, 1)
+        const third = piece(false, 1)
+        const lonely = piece(true, 1)
+        const focus = piece(true, 1)
+        const game = setup(15, [[1, 1, lonely], [10, 8, focus], [2, 4, first], [10, 12, second], [12, 10, third]])
+        expect(sharedTarget(first, [lonely, focus], game)).toBe(focus)
+        expect(sharedTarget(second, [lonely, focus], game)).toBe(focus)
+    })
+
+    it("attacks the nearest hero in range when the shared target is out of reach", () => {
+        const skeleton = piece(false, 1)
+        const other = piece(false, 1)
+        const near = piece(true, 1)
+        const focus = piece(true, 1)
+        const game = setup(15, [[1, 1, near], [10, 10, focus], [1, 2, skeleton], [10, 12, other]])
+        expect(sharedTarget(skeleton, [near], game)).toBe(near)
     })
 })

@@ -15,7 +15,10 @@ export interface CharacterClass {
     evolvesFrom?: string,
     requiredItem?: string,
     inspiresAllies?: boolean,
+    slaysUndead?: boolean,
 }
+
+export const undeadBonus = 2
 
 export const characterClasses: Record<string, CharacterClass> = {
     farmer: { name: "Farmer", tier: 1, starting: true, actions: [
@@ -188,7 +191,7 @@ export const characterClasses: Record<string, CharacterClass> = {
         byRank(rank => magicalAttack("holyFire", 2, 3, { spell: true, cooldown: 3, bonusDamage: rank > 1 ? 1 : 0 }, effect("burn", rank === 3 ? 3 : 2))),
         byRank(rank => statusAction("holyChain", 2, rank === 1 ? 3 : 4, { spell: true, cooldown: rank === 3 ? 2 : 3 }, "enemy", effect("root", 1))),
         byRank(rank => cure("purify", 2, rank === 1 ? 2 : 3, { spell: true, cooldown: rank === 3 ? 1 : 2 })),
-    ], statWeights: {}, minimums: { willpower: 7, intelligence: 5, knowledge: 4 } },
+    ], statWeights: {}, minimums: { willpower: 7, intelligence: 5, knowledge: 4 }, slaysUndead: true },
     alchemist: { name: "Alchemist", tier: 3, actions: [
         physicalAttack("flaskThrow", 1, 3),
         byRank(rank => magicalAttack("acidSplash", 2, 3, { spell: true, cooldown: rank === 3 ? 1 : 2, bonusDamage: rank > 1 ? 1 : 0 })),
