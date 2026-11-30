@@ -245,7 +245,10 @@ export class Piece {
         for (const [stat, value] of Object.entries(changes) as [keyof Stats, number][])
             this.stats[stat] = Math.max(0, this.stats[stat] + value)
         const attributes = deriveAttributes(this.stats)
+        const gainedActionPoints = this.maxActionPoints === undefined ? 0 : Math.max(0, attributes.maxActionPoints - this.maxActionPoints)
         this.maxActionPoints = attributes.maxActionPoints
+        if (this.actionPoints !== undefined)
+            this.actionPoints = Math.min(this.maxActionPoints, this.actionPoints + gainedActionPoints)
         this.maxConcentration = attributes.maxConcentration
         this.concentration = Math.min(this.concentration, this.maxConcentration)
     }

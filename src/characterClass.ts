@@ -105,7 +105,7 @@ export const characterClasses: Record<string, CharacterClass> = {
     berserker: { name: "Berserker", tier: 4, starting: true, actions: [
         physicalAttack("frenzyStrike", 1, 1),
         byRank(rank => statusAction("rage", 2, 0, { cooldown: rank === 3 ? 2 : 3 }, "self", effect("damageUp", 2, rank === 1 ? 2 : 3))),
-        withAwakening(byRank(rank => areaAction("whirlwind", 3, 0, { cooldown: rank === 3 ? 1 : 2, bonusDamage: rank > 1 ? 1 : 0 }, { shape: { kind: "radius", size: 1 }, damage: "physical" })), bloodWhirl, { affected: 3 }),
+        withAwakening(byRank(rank => areaAction("whirlwind", 3, 0, { cooldown: rank === 3 ? 1 : 2, bonusDamage: rank > 1 ? 1 : 0 }, { shape: { kind: "around", size: 1 }, damage: "physical" })), bloodWhirl, { affected: 3 }),
         byRank(rank => moveAction("bloodCharge", 2, rank === 1 ? 3 : 4, { cooldown: rank === 3 ? 1 : 2 }, { kind: "dash", damage: true })),
         byRank(rank => physicalAttack("recklessBlow", 3, 1, { cooldown: rank === 3 ? 0 : 1, bonusDamage: rank === 1 ? 3 : 4 })),
         byRank(rank => statusAction("ignorePain", 2, 0, { cooldown: rank === 3 ? 2 : 3 }, "self", effect("immune", rank === 1 ? 1 : 2))),
@@ -332,7 +332,7 @@ export const characterClasses: Record<string, CharacterClass> = {
     ravager: { name: "Ravager", tier: 5, actions: [
         physicalAttack("ravage", 1, 1, { bonusDamage: 1 }),
         byRank(rank => statusAction("rage", 2, 0, { cooldown: rank === 3 ? 2 : 3 }, "self", effect("damageUp", 2, rank === 1 ? 3 : 4))),
-        withAwakening(byRank(rank => areaAction("whirlwind", 3, 0, { cooldown: rank === 3 ? 1 : 2, bonusDamage: rank === 1 ? 1 : 2 }, { shape: { kind: "radius", size: 1 }, damage: "physical" })), bloodWhirl, { affected: 3 }),
+        withAwakening(byRank(rank => areaAction("whirlwind", 3, 0, { cooldown: rank === 3 ? 1 : 2, bonusDamage: rank === 1 ? 1 : 2 }, { shape: { kind: "around", size: 1 }, damage: "physical" })), bloodWhirl, { affected: 3 }),
         byRank(rank => moveAction("bloodCharge", 2, rank === 1 ? 4 : 5, { cooldown: rank === 3 ? 1 : 2, bonusDamage: 1 }, { kind: "dash", damage: true })),
         byRank(rank => statusAction("ignorePain", 2, 0, { cooldown: rank === 3 ? 2 : 3 }, "self", effect("immune", 2))),
         byRank(rank => physicalAttack("devastate", 4, 1, { cooldown: rank === 3 ? 3 : 4, bonusDamage: rank === 1 ? 5 : 6 }, effect("stun", 1))),
