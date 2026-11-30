@@ -1,4 +1,4 @@
-import { Character, Equipment } from "./character"
+import type { Character, Equipment } from "./character"
 import { statNames, Stats } from "./stats"
 
 export type ItemSlot = keyof Equipment
