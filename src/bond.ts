@@ -14,13 +14,20 @@ export function bondLevel(combats: number) {
     return bondThresholds.filter(threshold => combats >= threshold).length
 }
 
-export function heroBonds(bonds: Record<string, number> | undefined, id: string) {
+export function sameNation(first: Character, second: Character) {
+    return !!first.nation && first.nation === second.nation
+}
+
+export function bondLevelBetween(bonds: Record<string, number> | undefined, first: Character, second: Character) {
+    return Math.max(bondLevel(bonds?.[bondKey(first.id, second.id)] ?? 0), sameNation(first, second) ? 1 : 0)
+}
+
+export function heroBonds(bonds: Record<string, number> | undefined, character: Character, others: Character[]) {
     const levels: Record<string, number> = {}
-    for (const [key, combats] of Object.entries(bonds ?? {})) {
-        const [first, second] = key.split('|')
-        const other = first === id ? second : second === id ? first : undefined
-        if (other && bondLevel(combats))
-            levels[other] = bondLevel(combats)
+    for (const other of others) {
+        const level = other.id === character.id ? 0 : bondLevelBetween(bonds, character, other)
+        if (level)
+            levels[other.id] = level
     }
     return levels
 }
@@ -32,9 +39,9 @@ export function applyBonds(save: SaveData, heroes: Piece[], name: (character: Ch
     for (let i = 0; i < fighters.length; i++)
         for (let j = i + 1; j < fighters.length; j++) {
             const key = bondKey(fighters[i].id, fighters[j].id)
-            const before = bondLevel(save.bonds[key] ?? 0)
+            const before = bondLevelBetween(save.bonds, fighters[i], fighters[j])
             save.bonds[key] = (save.bonds[key] ?? 0) + 1
-            const after = bondLevel(save.bonds[key])
+            const after = bondLevelBetween(save.bonds, fighters[i], fighters[j])
             if (after > before)
                 lines.push(name(fighters[i]) + ' and ' + name(fighters[j]) + ' are now bonded (level ' + after + '): +' + after * bondDamage + ' damage when side by side')
         }

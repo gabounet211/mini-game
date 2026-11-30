@@ -1,4 +1,5 @@
 import { initSkills, migrateMastery, pruneSkills, skillPointsPerLevel } from "./skill"
+import { randomNation } from "./nation"
 import { Character, createHero, createId } from "./character"
 import { emptyResources, Material, Resource } from "./base"
 import type { Drug } from "./drug"
@@ -50,6 +51,7 @@ export function loadSave(): SaveData {
                     finaleAttempts: stored.finaleAttempts ?? [],
                     championsDefeated: stored.championsDefeated ?? [],
                     classChanges: stored.classChanges ?? [],
+                    nation: stored.nation ?? randomNation(stored.characterClass),
                 }
                 if (!character.skills)
                     initSkills(character, (character.level - 1) * skillPointsPerLevel)

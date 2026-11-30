@@ -32,6 +32,7 @@ export class GameLogic {
     defeat: EndCondition
     heroes: Piece[] = []
     private bonds: Record<string, number> = {}
+    private teammates: Character[] = []
     rewards: string[] = []
     levelKey: string
     groundZones: GroundZone[] = []
@@ -53,6 +54,7 @@ export class GameLogic {
         this.reserve = reserve
         const save = loadSave()
         this.bonds = save.bonds ?? {}
+        this.teammates = reserve ? [...team, reserve] : team
         this.drugStock = { volonthium: drugStock(save, "volonthium"), comprehiensium: drugStock(save, "comprehiensium") }
         scene.add(this.zoneGroup)
         const desLevel1 = levels.getLevel(levelKey)
@@ -122,7 +124,7 @@ export class GameLogic {
         const piece = this.grid.add(levels.entities[character.entity as keyof typeof levels.entities], character, cell, true)
         if (character.injured)
             piece.healt = Math.ceil(piece.maxHealt / 2)
-        piece.bonds = heroBonds(this.bonds, character.id)
+        piece.bonds = heroBonds(this.bonds, character, this.teammates)
         piece.actions = [...piece.actions, ...drugs.filter(drug => this.drugStock[drug] > 0).map(drugAction)]
         return piece
     }
