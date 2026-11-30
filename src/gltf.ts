@@ -8,6 +8,7 @@ import { basicAttack, effect, magicalAttack, physicalAttack } from "./action";
 import { allHeroesDefeated, anyOf, keepAlive, pieceDefeated, reachCells, roundLimit, surviveRounds } from "./endCondition";
 import { approachTarget, createBehavior, delayedInitiative, nearestFirstInitiative, nearestTarget, randomInitiative, sharedTarget, stayBehind, stayBehindAllies, weakestInRange } from "./aiBehavior";
 import { Piece } from "./piece";
+import { lichBehavior } from "./lich";
 
 const goblinBehavior = createBehavior({
     chooseTarget: nearestTarget,
@@ -51,6 +52,12 @@ const undeadBehavior = createBehavior({
     initiative: nearestFirstInitiative,
 })
 
+const elwenBehavior = lichBehavior(createBehavior({
+    chooseTarget: weakestInRange,
+    chooseDestination: stayBehindAllies,
+    initiative: delayedInitiative(1000),
+}))
+
 const loader = new GLTFLoader();
 
 export const gltf = await loader.loadAsync(asset)
@@ -81,6 +88,7 @@ const villagerModel = { obj: characterModel, offset: 0, animations: characterGlt
 const merchantModel = { obj: characterModel, offset: 0, animations: characterGltf.animations, color: 0x6a5acd }
 const zombieModel = { obj: characterModel, offset: 0, animations: characterGltf.animations, color: 0x7a8b5e }
 const skeletonModel = { obj: characterModel, offset: 0, animations: characterGltf.animations, color: 0xd9d2bf }
+const elwenModel = { obj: championModel, offset: 0, animations: characterGltf.animations, color: 0x8e7cc3 }
 const forgottenKnightModel = { obj: characterModel, offset: 0, animations: characterGltf.animations, color: 0x5d6673 }
 
 export const levels = new Levels(maps, {
@@ -207,6 +215,16 @@ export const levels = new Levels(maps, {
         behavior: undeadBehavior,
         actions: [physicalAttack("boneShot", 1, 4)],
         ...skeletonModel,
+    },
+    elwen: {
+        name: "Elwen",
+        rarity: "legendary",
+        undead: true,
+        invulnerable: true,
+        lich: true,
+        behavior: elwenBehavior,
+        actions: [magicalAttack("witherBolt", 1, 4)],
+        ...elwenModel,
     },
     forgottenKnight: {
         name: "Forgotten Knight",
@@ -682,7 +700,7 @@ levels.createLevel("chapter3-5", {
         [17, 19, "zombie"],
         [19, 17, "zombie"],
         [12, 11, "zombie"],
-        [14, 10, "zombie"],
+        [14, 10, "elwen"],
         [17, 10, "zombie"],
         [14, 19, "skeleton"],
         [19, 11, "skeleton"],
