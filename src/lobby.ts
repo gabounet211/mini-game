@@ -1,5 +1,5 @@
 import { Character, createHero, rollRarity } from "./character"
-import { applyClassChange, canChangeClass, characterClasses, classChangeNeeds, classChangeOffers, closestClasses, missingStats } from "./characterClass"
+import { applyClassChange, canChangeClass, canWield, characterClasses, classChangeNeeds, classChangeOffers, closestClasses, missingStats } from "./characterClass"
 import { levels } from "./gltf"
 import { deriveAttributes, Rarity, statNames, Stats } from "./stats"
 import { addExperience, experienceToNextLevel, isDeadly, sacrificeExperience, sacrificeValue, summonRewardChance, transferExperience } from "./rewards"
@@ -10,7 +10,7 @@ import { allEnemiesDefeated, allHeroesDefeated, objectiveText } from "./endCondi
 import { assignHarvest, harvestAmount, isHarvesting, materials, Resource, resourceNames, resources, specialistResources } from "./base"
 import { assignResearch, canFightInjured, canStartResearch, isResearching, researchAmount, researchProjects, reserveSize, startResearch, summonChances, teamBonus } from "./research"
 import { canAfford, Cost, craft, engraveRune, isRecipeUnlocked, dismantle, dismantleValue, recipes, runeCost, upgrade, upgradeCost } from "./forge"
-import { baseSkill, equippedActions, learnableSkills, learnCost, learnSkill, masteryNeeded, maxSkillRank, skillAction, skillSlots, toggleEquipped, effectiveRank } from "./skill"
+import { baseSkill, equippedActions, weaponAction, weaponReplaces, learnableSkills, learnCost, learnSkill, masteryNeeded, maxSkillRank, skillAction, skillSlots, toggleEquipped, effectiveRank } from "./skill"
 import { rankDetails } from "./skillDetails"
 import { conditionText } from "./awakening"
 import { bondDamage, bondKey, bondLevel, bondLevelBetween, bondThresholds, sameNation } from "./bond"
@@ -308,7 +308,8 @@ export class Lobby {
         const known = document.createElement('div')
         known.className = 'skillGrid'
         for (const name of Object.keys(trainee.skills)) {
-            const action = skillAction(trainee, name)
+            const replaced = weaponReplaces(trainee) === name
+            const action = replaced ? weaponAction(trainee) : skillAction(trainee, name)
             if (!action)
                 continue
             const equipped = trainee.equippedSkills.includes(name)
@@ -322,7 +323,7 @@ export class Lobby {
             header.className = 'lobbyRow'
             const skillName = document.createElement('span')
             skillName.className = 'plaqueName'
-            skillName.textContent = this.formatName(name)
+            skillName.textContent = this.formatName(action.name) + (replaced ? ' · ' + itemName(trainee.equipment.weapon ?? '') : '')
             const rank = document.createElement('span')
             rank.className = 'rankPips'
             rank.title = 'Rank ' + skill.rank + ' / ' + maxSkillRank + (skill.awakened ? ' · Awakened (+1 rank)' : '')
@@ -335,7 +336,7 @@ export class Lobby {
 
             const description = document.createElement('div')
             description.className = 'heroDetails'
-            description.textContent = describeAction(action)
+            description.textContent = describeAction(action) + (replaced ? ' · replaces ' + this.formatName(name) + ' while the weapon is equipped' : '')
 
             const mastery = document.createElement('div')
             mastery.className = 'masteryRow'
@@ -718,7 +719,9 @@ export class Lobby {
                     const current = document.createElement('span')
                     current.className = 'heroDetails'
                     const equipped = character.equipment[item.slot]
-                    current.textContent = equipped ? itemName(equipped) : 'Empty'
+                    const wieldable = canWield(character, key)
+                    current.textContent = wieldable ? (equipped ? itemName(equipped) : 'Empty') : 'Cannot use this weapon'
+                    button.disabled = !wieldable
                     button.append(heroName, current)
                     button.addEventListener('click', () => this.equip(character, item.slot, key))
                     return button
@@ -1431,7 +1434,7 @@ export class Lobby {
             name.textContent = this.formatName(slot)
             const select = document.createElement('select')
             const current = character.equipment[slot]
-            const choices = [...new Set(this.save.inventory.filter(key => getItem(key)?.slot === slot))]
+            const choices = [...new Set(this.save.inventory.filter(key => getItem(key)?.slot === slot && canWield(character, key)))]
             for (const key of ['', ...(current ? [current] : []), ...choices.filter(key => key !== current)]) {
                 const option = document.createElement('option')
                 option.value = key

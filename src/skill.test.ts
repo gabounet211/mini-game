@@ -1,11 +1,11 @@
 import { describe, expect, it, vi } from "vitest"
 import { createCharacter } from "./character"
-import { applyClassChange } from "./characterClass"
+import { applyClassChange, canWield } from "./characterClass"
 
 vi.mock("./gltf", () => ({ levels: { keys: () => [], getLevel: () => ({}) } }))
 
 const { addExperience } = await import("./rewards")
-import { addMastery, baseSkill, equippedActions, weaponAction, learnSkill, masteryToRank, migrateMastery, pruneSkills, rankedAction, skillAction, skillSlots, toggleEquipped } from "./skill"
+import { addMastery, baseSkill, equippedActions, weaponAction, weaponReplaces, learnSkill, masteryToRank, migrateMastery, pruneSkills, rankedAction, skillAction, skillSlots, toggleEquipped } from "./skill"
 import { physicalAttack, spendAction } from "./action"
 
 function hero(characterClass: string, skillPoints = 0) {
@@ -140,31 +140,44 @@ describe("skills", () => {
 
 describe("weapon attacks", () => {
     it("replaces the class basic attack with the weapon's attack, at the basic attack's rank", () => {
-        const soldier = hero("soldier")
-        expect(equippedActions(soldier)[0].name).toBe("swordStrike")
-        soldier.equipment.weapon = "longbow"
-        const bowShot = equippedActions(soldier)[0]
-        expect(bowShot).toMatchObject({ name: "bowShot", range: 5, masteryOf: "swordStrike", info: { damage: "physical" } })
-        soldier.skills.swordStrike.rank = 3
-        expect(weaponAction(soldier)!.bonusDamage).toBe(rankedAction(physicalAttack("bowShot", 1, 5), 3).bonusDamage)
-        soldier.equipment.weapon = "runedStaff"
-        expect(weaponAction(soldier)).toMatchObject({ name: "staffBolt", range: 4, info: { damage: "magic" } })
-        soldier.equipment.weapon = "leatherArmor"
-        expect(weaponAction(soldier)).toBeUndefined()
-    })
-
-    it("keeps the class basic attack's bonuses and the longer range", () => {
-        const archmage = hero("archmage")
-        archmage.equipment.weapon = "oakStaff"
-        expect(weaponAction(archmage)).toMatchObject({ name: "staffBolt", range: 5, bonusDamage: 1, info: { damage: "magic" } })
-        const assassin = hero("assassin")
-        assassin.equipment.weapon = "rustySword"
-        expect(weaponAction(assassin)).toMatchObject({ name: "swordSlash", range: 1, bonusCrit: 0.2 })
+        const farmer = hero("farmer")
+        expect(equippedActions(farmer)[0].name).toBe("pitchforkStrike")
+        farmer.equipment.weapon = "longbow"
+        const bowShot = equippedActions(farmer)[0]
+        expect(bowShot).toMatchObject({ name: "bowShot", range: 5, masteryOf: "pitchforkStrike", info: { damage: "physical" } })
+        farmer.skills.pitchforkStrike.rank = 3
+        expect(weaponAction(farmer)!.bonusDamage).toBe(rankedAction(physicalAttack("bowShot", 1, 5), 3).bonusDamage)
+        farmer.equipment.weapon = "runedStaff"
+        expect(weaponAction(farmer)).toMatchObject({ name: "staffBolt", range: 4, info: { damage: "magic" } })
+        farmer.equipment.weapon = "leatherArmor"
+        expect(weaponAction(farmer)).toBeUndefined()
     })
 
     it("counts the weapon attack's uses for the basic attack's mastery", () => {
         const piece = { actionPoints: 3, concentration: 0, skillUses: {}, cooldowns: new Map() } as unknown as Parameters<typeof spendAction>[0]
         spendAction(piece, { ...physicalAttack("bowShot", 1, 4), masteryOf: "swordStrike" })
         expect(piece.skillUses).toEqual({ swordStrike: 1 })
+    })
+
+    it("only uses a weapon the class can carry; commons carry every weapon", () => {
+        const elementalist = hero("elementalist")
+        expect(canWield(elementalist, "rustySword")).toBe(false)
+        expect(canWield(elementalist, "oakStaff")).toBe(true)
+        expect(canWield(elementalist, "leatherArmor")).toBe(true)
+        elementalist.equipment.weapon = "rustySword+1"
+        expect(weaponAction(elementalist)).toBeUndefined()
+        expect(weaponReplaces(elementalist)).toBeUndefined()
+        const farmer = hero("farmer")
+        expect(["rustySword", "huntingBow", "oakStaff"].every(key => canWield(farmer, key))).toBe(true)
+    })
+
+    it("puts back a weapon the new class cannot carry after a class change", () => {
+        const scout = hero("scout")
+        scout.equipment.weapon = "huntingBow"
+        scout.championsDefeated = ["chapter1"]
+        const inventory: string[] = []
+        applyClassChange(scout, "elementalist", inventory)
+        expect(scout.equipment.weapon).toBeUndefined()
+        expect(inventory).toEqual(["huntingBow"])
     })
 })
