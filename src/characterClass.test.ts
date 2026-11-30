@@ -109,3 +109,20 @@ describe("herbGatherer", () => {
             expect([action, ...(action.ranks ?? [])].every(rank => rank.range === 1)).toBe(true)
     })
 })
+
+describe("spell complexity", () => {
+    const spell = (name: string) => Object.values(characterClasses).flatMap(characterClass => characterClass.actions).find(action => action.name === name)!
+
+    it("prices concentration from what the spell has to picture, the same at every rank", () => {
+        expect(spell("arcaneBolt").concentration).toBe(1)
+        expect(spell("arcaneFire").concentration).toBe(2)
+        expect(spell("stoneSkin").concentration).toBe(1)
+        expect(spell("healingTouch").concentration).toBe(2)
+        expect(spell("healingTouch").ranks?.map(rank => rank.concentration)).toEqual([2, 2])
+        expect(spell("prayerOfMight").concentration).toBe(3)
+        expect(spell("fireball").concentration).toBe(3)
+        expect(spell("slow").concentration).toBe(4)
+        expect(spell("meteor").concentration).toBe(5)
+        expect(spell("divineIntervention").concentration).toBe(4)
+    })
+})

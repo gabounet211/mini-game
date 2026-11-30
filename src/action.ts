@@ -14,6 +14,7 @@ export interface Action{
     cost : number
     range : number
     concentration? : number
+    spell? : boolean
     cooldown? : number
     bonusDamage? : number
     bonusCrit? : number
@@ -36,7 +37,7 @@ export interface ActionInfo {
     zone?: { turns: number, effect: StatusEffect }
 }
 
-export type ActionCosts = Pick<Action, "concentration" | "cooldown" | "bonusDamage" | "bonusCrit">
+export type ActionCosts = Pick<Action, "concentration" | "spell" | "cooldown" | "bonusDamage" | "bonusCrit">
 
 export const moraleBonus = 1
 export const concentrationRegen = 2
@@ -110,10 +111,29 @@ export function allyBonus(game: Game, user: Piece) {
     return inspired ? moraleBonus : 0
 }
 
-export type EffectSpec = (user: Piece) => StatusEffect
+export type EffectSpec = ((user: Piece) => StatusEffect) & { kind?: EffectKind }
 
 export function effect(kind: EffectKind, turns: number, amount = 0): EffectSpec {
-    return () => ({ kind, amount, turns })
+    return Object.assign(() => ({ kind, amount, turns }), { kind })
+}
+
+export function spellComplexity(action: Action) {
+    const info = action.info ?? {}
+    const selfOnly = !action.needsTarget && !action.area
+    let complexity = 1
+    if (info.heal !== undefined)
+        complexity++
+    if ((info.effect && !selfOnly) || info.cure || info.zone)
+        complexity++
+    if (info.effect?.kind === "damageUp")
+        complexity++
+    if (info.move)
+        complexity++
+    if (action.area)
+        complexity += !info.zone && action.area.kind !== "sweep" && action.area.size >= 2 ? 2 : 1
+    if ((action.bonusDamage ?? 0) >= 2 || (info.heal ?? 0) >= 3)
+        complexity++
+    return complexity
 }
 
 export function damageBonus(game: Game, user: Piece) {
