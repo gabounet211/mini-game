@@ -2,6 +2,7 @@ import { Group, Vector2 } from "three";
 import { Grid } from "./grid";
 import { PieceConfig } from "./piece";
 import { EndCondition } from "./endCondition";
+import type { Material } from "./base";
 
 export interface Level<M extends Record<string, Group>, E extends Record<string, PieceConfig>> {
     title: string,
@@ -10,6 +11,7 @@ export interface Level<M extends Record<string, Group>, E extends Record<string,
     introduction?: boolean,
     recommendedLevel?: number,
     music?: string,
+    materials?: Partial<Record<Material, number>>,
     map: keyof M,
     startCells: [x: number, y: number][]
     teamSize: number

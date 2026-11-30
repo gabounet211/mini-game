@@ -8,6 +8,7 @@ export interface Item {
     slot: ItemSlot,
     bonuses: Partial<Stats>,
     advanced?: boolean,
+    rare?: boolean,
 }
 
 export const items: Record<string, Item> = {
@@ -25,6 +26,10 @@ export const items: Record<string, Item> = {
     runedStaff: { name: "Runed Staff", slot: "weapon", bonuses: { intelligence: 4, knowledge: 1 }, advanced: true },
     plateArmor: { name: "Plate Armor", slot: "armor", bonuses: { resistance: 5, constitution: 2 }, advanced: true },
     silverAmulet: { name: "Silver Amulet", slot: "jewelry", bonuses: { willpower: 3, knowledge: 1 }, advanced: true },
+    mythrilStaff: { name: "Mythril Staff", slot: "weapon", bonuses: { intelligence: 3, knowledge: 2, willpower: 1 }, rare: true },
+    mythrilRobe: { name: "Mythril Robe", slot: "armor", bonuses: { knowledge: 3, willpower: 2, resistance: 1 }, rare: true },
+    gabounathiumRing: { name: "Gabounathium Ring", slot: "jewelry", bonuses: { willpower: 4 }, rare: true },
+    gabounathiumBlade: { name: "Gabounathium Blade", slot: "weapon", bonuses: { strength: 3, willpower: 3 }, rare: true },
 }
 
 export const classChangeItems: Record<string, { name: string }> = {
@@ -84,6 +89,6 @@ export function equippedStats(character: Character): Stats {
 }
 
 export function randomItem(random = Math.random) {
-    const keys = Object.keys(items).filter(key => !items[key].advanced)
+    const keys = Object.keys(items).filter(key => !items[key].advanced && !items[key].rare)
     return keys[Math.floor(random() * keys.length)]
 }

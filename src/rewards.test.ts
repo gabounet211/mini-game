@@ -1,8 +1,9 @@
 import { describe, expect, it, vi } from "vitest"
+import { emptyResources } from "./base"
 
-vi.mock("./gltf", () => ({ levels: { keys: () => [], getLevel: (key: string) => ({ introduction: key === "goblins", title: key }) } }))
+vi.mock("./gltf", () => ({ levels: { keys: () => [], getLevel: (key: string) => ({ introduction: key === "goblins", title: key, materials: key === "champion" ? { mythril: 2, gabounathium: 1 } : undefined }) } }))
 
-const { addExperience, applyCasualties, applyMastery, applyMvp, combatMvp, mvpMastery, experienceShare, experienceToNextLevel, sacrificeExperience, statPointsPerLevel, totalExperience, transferExperience } = await import("./rewards")
+const { addExperience, applyCasualties, applyMaterials, applyMastery, applyMvp, combatMvp, mvpMastery, experienceShare, experienceToNextLevel, sacrificeExperience, statPointsPerLevel, totalExperience, transferExperience } = await import("./rewards")
 
 describe("addExperience", () => {
     it("needs 10 × level XP to level up", () => {
@@ -153,5 +154,16 @@ describe("applyMvp", () => {
         const mvp = hero("healer", 1, 4, { standFirm: 1 })
         const save = { roster: [mvp.character] } as unknown as Parameters<typeof applyMvp>[0]
         expect(applyMvp(save, [mvp, hero("other", 2, 0)])).toEqual(["healer is the MVP (1 damage, 4 healing): +" + mvpMastery + " mastery on each skill used", "healer: Stand Firm reached rank 2!"])
+    })
+})
+
+describe("applyMaterials", () => {
+    it("adds the materials of a boss level and lists them", () => {
+        const data = { resources: emptyResources() } as Parameters<typeof applyMaterials>[0]
+        expect(applyMaterials(data, "champion")).toEqual(["Materials found: 2 Mythril, 1 Gabounathium"])
+        expect(data.resources.mythril).toBe(2)
+        expect(data.resources.gabounathium).toBe(1)
+        expect(applyMaterials(data, "goblins")).toEqual([])
+        expect(data.resources.mythril).toBe(2)
     })
 })

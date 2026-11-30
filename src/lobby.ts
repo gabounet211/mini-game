@@ -7,7 +7,7 @@ import { equipmentBonuses, equippedStats, getItem, itemName, itemSlots, ItemSlot
 import { SaveData, writeSave } from "./save"
 import { describeAction } from "./action"
 import { allEnemiesDefeated, allHeroesDefeated, objectiveText } from "./endCondition"
-import { assignHarvest, harvestAmount, isHarvesting, Resource, resourceNames, resources, specialistResources } from "./base"
+import { assignHarvest, harvestAmount, isHarvesting, materials, Resource, resourceNames, resources, specialistResources } from "./base"
 import { assignResearch, canFightInjured, canStartResearch, isResearching, researchAmount, researchProjects, reserveSize, startResearch, summonChances, teamBonus } from "./research"
 import { canAfford, Cost, craft, engraveRune, isRecipeUnlocked, dismantle, dismantleValue, recipes, runeCost, upgrade, upgradeCost } from "./forge"
 import { baseSkill, equippedActions, learnableSkills, learnCost, learnSkill, masteryNeeded, maxSkillRank, skillAction, skillSlots, toggleEquipped } from "./skill"
@@ -736,7 +736,7 @@ export class Lobby {
 
     private renderStock() {
         const stock = document.createElement('div')
-        stock.textContent = 'Stock: ' + resources.map(resource => resourceNames[resource] + ' ' + this.save.resources[resource]).join(' · ')
+        stock.textContent = 'Stock: ' + materials.map(resource => resourceNames[resource] + ' ' + this.save.resources[resource]).join(' · ')
         return stock
     }
 
@@ -1077,7 +1077,7 @@ export class Lobby {
     private createCostChips(cost: Cost) {
         const chips = document.createElement('span')
         chips.className = 'costChips'
-        for (const resource of resources) {
+        for (const resource of materials) {
             const amount = cost[resource]
             if (!amount)
                 continue
@@ -1090,7 +1090,7 @@ export class Lobby {
     }
 
     private formatCost(cost: Cost) {
-        return resources.filter(resource => cost[resource]).map(resource => cost[resource] + ' ' + resourceNames[resource]).join(', ')
+        return materials.filter(resource => cost[resource]).map(resource => cost[resource] + ' ' + resourceNames[resource]).join(', ')
     }
 
     private selectLevel(key: string) {
