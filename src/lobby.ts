@@ -1,5 +1,5 @@
 import { Character, createHero, rollRarity } from "./character"
-import { applyClassChange, canChangeClass, canWield, characterClasses, classChangeNeeds, classChangeOffers, closestClasses, missingStats } from "./characterClass"
+import { applyClassChange, canChangeClass, canWield, characterClasses, classChangeNeeds, classChangeOffers, closestClasses, missingStats, undeadBonus } from "./characterClass"
 import { levels } from "./gltf"
 import { deriveAttributes, Rarity, statNames, Stats } from "./stats"
 import { addExperience, experienceToNextLevel, isDeadly, sacrificeExperience, sacrificeValue, summonRewardChance, transferExperience } from "./rewards"
@@ -1333,7 +1333,7 @@ export class Lobby {
             this.createStatsSection(character),
             this.createEquipmentSection(character),
             this.createBondsSection(character),
-            this.createSection('Actions', [...(characterClass?.inspiresAllies ? [['Inspire allies', '+1 damage'] as [string, string]] : []), ...equippedActions(character).map(action => [this.formatName(action.name), describeAction(action)] as [string, string])]),
+            this.createSection('Actions', [...(characterClass?.inspiresAllies ? [['Inspire allies', '+1 damage'] as [string, string]] : []), ...(characterClass?.slaysUndead ? [['Slays undead', '+' + undeadBonus + ' damage'] as [string, string]] : []), ...equippedActions(character).map(action => [this.formatName(action.name), describeAction(action)] as [string, string])]),
             ...this.createClassChangeSection(character),
             closeButton,
         )

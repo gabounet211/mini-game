@@ -3,7 +3,7 @@ import { Action } from "./action";
 import { AiBehavior } from "./aiBehavior";
 import { DamageKind, damageReduction, deriveAttributes, Rarity, Stats } from "./stats";
 import { Character } from "./character";
-import { characterClasses } from "./characterClass";
+import { characterClasses, undeadBonus } from "./characterClass";
 import { equippedStats } from "./items";
 import { equippedActions } from "./skill";
 import type { Drug } from "./drug";
@@ -36,6 +36,8 @@ export interface PieceConfig {
     color ?: number,
     npc ?: boolean,
     champion ?: boolean,
+    undead ?: boolean,
+    moveRange ?: number,
 }
 
 export interface SkillRecord {
@@ -68,6 +70,7 @@ export class Piece {
     actions: Action[]
     name: string
     inspiresAllies: boolean
+    slaysUndead: boolean
 
     kills = 0
     championKill = false
@@ -97,11 +100,12 @@ export class Piece {
         const attributes = deriveAttributes(this.stats)
         this.maxHealt = attributes.maxHealt
         this.maxActionPoints = attributes.maxActionPoints
-        this.moveRange = attributes.moveRange
+        this.moveRange = config.moveRange ?? attributes.moveRange
         const characterClass = character.characterClass ? characterClasses[character.characterClass] : undefined
         this.actions = player && characterClass ? equippedActions(character) : characterClass?.actions ?? config.actions ?? []
         this.name = config.characterClass ? config.name : characterClass?.name ?? config.name
         this.inspiresAllies = !!characterClass?.inspiresAllies
+        this.slaysUndead = !!characterClass?.slaysUndead
         this.currentHealt = this.maxHealt
         this.actionPoints = this.maxActionPoints
         this.movePoints = this.moveRange
@@ -228,6 +232,8 @@ export class Piece {
     addEffect(effect: StatusEffect, hostile: boolean) {
         if (hostile && this.hasEffect("immune"))
             return false
+        if (this.config.undead && effect.kind === "willpowerDown")
+            return false
         const crash = this.effects.find(other => other.kind === effect.kind)?.crash
         this.effects = this.effects.filter(other => other.kind !== effect.kind)
         this.effects.push(crash && !effect.crash ? { ...effect, crash } : effect)
@@ -300,6 +306,8 @@ export class Piece {
             protector.breakConcentration(attacker)
             return
         }
+        if (direct && this.config.undead && attacker?.slaysUndead)
+            amount += undeadBonus
         this.lastAttacker = attacker
         if (direct) {
             this.lastSkill = attacker?.activeSkill

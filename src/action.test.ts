@@ -368,3 +368,32 @@ describe("legendary skill bricks", () => {
         expect(ally.hasEffect("immune")).toBe(true)
     })
 })
+
+describe("undead", () => {
+    function undead() {
+        const config: PieceConfig = { obj: new Object3D(), name: "Zombie", offset: 0, rarity: "common", actions: [], undead: true, moveRange: 2 }
+        const character = createCharacter("test", "common")
+        character.stats = { strength: 4, resistance: 0, constitution: 10, willpower: 3, knowledge: 1, intelligence: 1, dexterity: 8, perception: 1 }
+        return new Piece(config, character, false)
+    }
+
+    it("keeps the move range of its config", () => {
+        expect(undead().moveRange).toBe(2)
+    })
+
+    it("ignores willpower loss, since the dead have no doubt", () => {
+        const zombie = undead()
+        expect(zombie.addEffect({ kind: "willpowerDown", amount: 2, turns: 2 }, true)).toBe(false)
+        expect(zombie.hasEffect("willpowerDown")).toBe(false)
+    })
+
+    it("takes 2 more damage from an exorcist", () => {
+        const zombie = undead()
+        const exorcist = piece(true, "exorcist")
+        const before = zombie.healt
+        zombie.takeDamage(3, "magic", exorcist)
+        expect(before - zombie.healt).toBe(5)
+        zombie.takeDamage(3, "magic", piece(true))
+        expect(before - zombie.healt).toBe(8)
+    })
+})
