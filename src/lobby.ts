@@ -34,6 +34,7 @@ const campLooks: Record<Resource, [string, string]> = {
     food: ["Farm", "#8A7A2E"],
     leather: ["Hunting Lodge", "#8A4E36"],
     ore: ["Mine", "#4E5466"],
+    herbs: ["Herb Garden", "#4E7A3A"],
 }
 
 const itemFilters: [ItemSlot | "classItem" | "all", string][] = [["all", "All"], ["weapon", "Weapons"], ["armor", "Armor"], ["jewelry", "Jewelry"], ["classItem", "Class items"]]

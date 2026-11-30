@@ -13,11 +13,11 @@ export function isBuildingUnlocked(save: SaveData, building: Building) {
     return save.unlockedLevels > (buildingUnlocks[building] ?? 0)
 }
 
-export type Resource = "wood" | "food" | "leather" | "ore"
+export type Resource = "wood" | "food" | "leather" | "ore" | "herbs"
 
 export type Material = Resource | "mythril" | "gabounathium"
 
-export const resources: Resource[] = ["wood", "food", "leather", "ore"]
+export const resources: Resource[] = ["wood", "food", "leather", "ore", "herbs"]
 export const materials: Material[] = [...resources, "mythril", "gabounathium"]
 
 export const resourceNames: Record<Material, string> = {
@@ -25,6 +25,7 @@ export const resourceNames: Record<Material, string> = {
     food: "Food",
     leather: "Leather",
     ore: "Ore",
+    herbs: "Herbs",
     mythril: "Mythril",
     gabounathium: "Gabounathium",
 }
@@ -34,13 +35,14 @@ export const specialistResources: Record<string, Resource> = {
     farmer: "food",
     hunter: "leather",
     miner: "ore",
+    herbGatherer: "herbs",
 }
 
 export const harvestYield = 2
 export const specialistBonus = 2
 
 export function emptyResources(): Record<Material, number> {
-    return { wood: 0, food: 0, leather: 0, ore: 0, mythril: 0, gabounathium: 0 }
+    return { wood: 0, food: 0, leather: 0, ore: 0, herbs: 0, mythril: 0, gabounathium: 0 }
 }
 
 export function harvestAmount(character: Character, resource: Resource) {
