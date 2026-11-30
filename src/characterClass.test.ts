@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest"
 import { Character, createHero } from "./character"
-import { applyClassChange, canChangeClass, characterClasses, classChangeOffers, closestClasses, missingStats } from "./characterClass"
+import { applyClassChange, canChangeClass, characterClasses, classChangeNeeds, classChangeOffers, closestClasses, missingStats } from "./characterClass"
 import { Stats } from "./stats"
 
 function hero(characterClass: string, rarity: Character["rarity"], stats: Partial<Stats>): Character {
@@ -74,12 +74,34 @@ describe("bard and skald", () => {
     })
 })
 
-describe("one class change for now", () => {
-    it("does not offer a second class change after another champion", () => {
-        const character = hero("lumberjack", "common", { strength: 8 })
+describe("second class change", () => {
+    it("needs level 12, a new chapter champion and a skill at rank 3", () => {
+        const character = hero("soldier", "common", { strength: 8 })
         character.championsDefeated = ["chapter1", "chapter2"]
         character.classChanges = ["chapter1"]
-        expect(canChangeClass(character)).toBe(false)
+        character.level = 12
+        character.skills = { soldierStrike: { rank: 3, from: "soldier", mastery: 0 } }
+        expect(canChangeClass(character)).toBe(true)
+        character.level = 11
+        expect(classChangeNeeds(character)).toEqual(["level 12"])
+        character.level = 12
+        character.skills.soldierStrike.rank = 2
+        expect(classChangeNeeds(character)).toEqual(["a skill at rank 3"])
+        character.skills.soldierStrike.rank = 3
+        character.championsDefeated = ["chapter1"]
+        expect(classChangeNeeds(character)).toEqual(["a new chapter champion"])
+    })
+
+    it("stops at the rarity's tier cap and after two class changes", () => {
+        const mercenary = hero("mercenary", "common", {})
+        mercenary.level = 12
+        mercenary.championsDefeated = ["chapter1", "chapter2", "chapter3"]
+        mercenary.classChanges = ["chapter1", "chapter2"]
+        expect(classChangeNeeds(mercenary)).toBeUndefined()
+        const knight = hero("knight", "rare", {})
+        knight.championsDefeated = ["chapter1", "chapter2"]
+        knight.classChanges = ["chapter1"]
+        expect(classChangeNeeds(knight)).toBeUndefined()
     })
 
     it("lets a hero who missed the first chapter change class after the second", () => {
