@@ -1,12 +1,14 @@
 import { Vector2 } from "three";
 import { Game } from "./game";
 import { Piece } from "./piece";
-import { AiBehavior } from "./aiBehavior";
+import { AiBehavior, AiSteps } from "./aiBehavior";
+import { Grid } from "./grid";
 import { applyEffect, effect } from "./action";
 
 export const raisePerTurn = 1
 export const willDrain = 2
 export const willAuraSize = 2
+export const tetherDistance = 3
 
 export function raiseDead(lich: Piece, game: Game) {
     const grid = game.gameLogic.grid
@@ -62,5 +64,32 @@ export function lichBehavior(base: AiBehavior): AiBehavior {
             drainWill(piece, game)
             await base.takeTurn(piece, game)
         },
+    }
+}
+
+export function tethered(chooseDestination: AiSteps["chooseDestination"]): AiSteps["chooseDestination"] {
+    return (piece, target, game) => {
+        const grid = game.gameLogic.grid
+        const anchor = grid.getPieces(piece.player).find(ally => ally.config.phylactery)
+        const anchorPos = anchor && grid.getPosition(anchor)
+        const destination = chooseDestination(piece, target, game)
+        if (!anchorPos || !destination || Grid.manathanDistance(destination, anchorPos) <= tetherDistance)
+            return destination
+        const from = grid.getPosition(piece)
+        if (!from)
+            return
+        let best: Vector2 | undefined
+        let bestScore = Infinity
+        grid.floodFill(from, piece.movePoints).forEach((x, y, reachable) => {
+            const cell = new Vector2(x, y)
+            if (!reachable || Grid.manathanDistance(cell, anchorPos) > tetherDistance)
+                return
+            const score = Grid.manathanDistance(cell, destination)
+            if (score < bestScore) {
+                best = cell
+                bestScore = score
+            }
+        })
+        return best && !best.equals(from) ? best : undefined
     }
 }

@@ -1,10 +1,10 @@
 import { describe, expect, it } from "vitest"
 import { Group, Object3D, Vector2 } from "three"
 import { Grid } from "./grid"
-import { Piece, PieceConfig } from "./piece"
+import { Piece, PieceConfig, phylacteryEvent } from "./piece"
 import { createCharacter } from "./character"
 import { Game } from "./game"
-import { drainWill, raiseDead, willDrain } from "./lich"
+import { drainWill, raiseDead, tetherDistance, tethered, willDrain } from "./lich"
 
 function setup(pieces: [x: number, y: number, piece: Piece][], fallen: Piece[] = []) {
     const grid = Object.create(Grid.prototype) as Grid
@@ -14,7 +14,7 @@ function setup(pieces: [x: number, y: number, piece: Piece][], fallen: Piece[] =
             cells[x + ',' + y] = true
     for (const [x, y, piece] of pieces)
         cells[x + ',' + y] = piece
-    Object.assign(grid, { cells, fallen, gridsize: 10, scene: new Group() })
+    Object.assign(grid, { cells, fallen, dying: [], gridsize: 10, scene: new Group() })
     return { gameLogic: { grid } } as unknown as Game
 }
 
@@ -65,5 +65,39 @@ describe("Elwen", () => {
         expect(corner.effectAmount("willpowerDown")).toBe(willDrain)
         expect(far.hasEffect("willpowerDown")).toBe(false)
         expect(game.gameLogic.grid.getPosition(near)).toEqual(new Vector2(5, 6))
+    })
+})
+
+describe("Elwen and her phylactery", () => {
+    it("becomes mortal when the phylactery is destroyed", () => {
+        const elwen = piece(false, { name: "Elwen", undead: true, lich: true, invulnerable: true })
+        const phylactery = piece(false, { name: "Phylactery", phylactery: true, maxHealt: 30 })
+        const game = setup([[5, 5, elwen], [5, 6, phylactery]])
+        const released: Piece[] = []
+        phylacteryEvent.notify = lich => released.push(lich)
+        expect(phylactery.maxHealt).toBe(30)
+        game.gameLogic.grid.removeDead()
+        expect(elwen.invulnerable).toBe(true)
+        phylactery.takeDamage(30, "pure")
+        game.gameLogic.grid.removeDead()
+        expect(elwen.invulnerable).toBe(false)
+        expect(released).toEqual([elwen])
+    })
+
+    it("stays within reach of her phylactery", () => {
+        const elwen = piece(false, { lich: true })
+        const phylactery = piece(false, { phylactery: true })
+        const hero = piece(true)
+        const game = setup([[5, 1, elwen], [5, 0, phylactery], [5, 9, hero]])
+        const destination = tethered(() => new Vector2(5, 7))(elwen, hero, game)!
+        expect(Grid.manathanDistance(destination, new Vector2(5, 0))).toBeLessThanOrEqual(tetherDistance)
+        expect(destination.equals(new Vector2(5, 3))).toBe(true)
+    })
+
+    it("moves freely once the phylactery is gone", () => {
+        const elwen = piece(false, { lich: true })
+        const hero = piece(true)
+        const game = setup([[5, 1, elwen], [5, 9, hero]])
+        expect(tethered(() => new Vector2(5, 7))(elwen, hero, game)).toEqual(new Vector2(5, 7))
     })
 })

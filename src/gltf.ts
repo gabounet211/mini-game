@@ -8,7 +8,7 @@ import { basicAttack, effect, magicalAttack, physicalAttack } from "./action";
 import { allHeroesDefeated, anyOf, keepAlive, pieceDefeated, reachCells, roundLimit, surviveRounds } from "./endCondition";
 import { approachTarget, createBehavior, delayedInitiative, nearestFirstInitiative, nearestTarget, randomInitiative, sharedTarget, stayBehind, stayBehindAllies, weakestInRange } from "./aiBehavior";
 import { Piece } from "./piece";
-import { lichBehavior } from "./lich";
+import { lichBehavior, tethered } from "./lich";
 
 const goblinBehavior = createBehavior({
     chooseTarget: nearestTarget,
@@ -58,6 +58,12 @@ const elwenBehavior = lichBehavior(createBehavior({
     initiative: delayedInitiative(1000),
 }))
 
+const elwenChampionBehavior = lichBehavior(createBehavior({
+    chooseTarget: weakestInRange,
+    chooseDestination: tethered(stayBehindAllies),
+    initiative: delayedInitiative(1000),
+}))
+
 const loader = new GLTFLoader();
 
 export const gltf = await loader.loadAsync(asset)
@@ -89,6 +95,7 @@ const merchantModel = { obj: characterModel, offset: 0, animations: characterGlt
 const zombieModel = { obj: characterModel, offset: 0, animations: characterGltf.animations, color: 0x7a8b5e }
 const skeletonModel = { obj: characterModel, offset: 0, animations: characterGltf.animations, color: 0xd9d2bf }
 const elwenModel = { obj: championModel, offset: 0, animations: characterGltf.animations, color: 0x8e7cc3 }
+const phylacteryModel = { obj: characterModel, offset: 0, animations: characterGltf.animations, color: 0x3b2a5c }
 const forgottenKnightModel = { obj: characterModel, offset: 0, animations: characterGltf.animations, color: 0x5d6673 }
 
 export const levels = new Levels(maps, {
@@ -225,6 +232,25 @@ export const levels = new Levels(maps, {
         behavior: elwenBehavior,
         actions: [magicalAttack("witherBolt", 1, 4)],
         ...elwenModel,
+    },
+    elwenChampion: {
+        name: "Elwen",
+        rarity: "legendary",
+        undead: true,
+        invulnerable: true,
+        lich: true,
+        champion: true,
+        behavior: elwenChampionBehavior,
+        actions: [magicalAttack("witherBolt", 1, 4)],
+        ...elwenModel,
+    },
+    phylactery: {
+        name: "Phylactery",
+        rarity: "common",
+        phylactery: true,
+        maxHealt: 30,
+        actions: [],
+        ...phylacteryModel,
     },
     forgottenKnight: {
         name: "Forgotten Knight",
@@ -774,5 +800,26 @@ levels.createLevel("chapter3-9", {
         [17, 4, "skeleton"],
         [10, 5, "skeletonArcher"],
         [18, 5, "skeletonArcher"],
+    ]
+})
+
+levels.createLevel("chapter3-10", {
+    title: "Chapter 3 - 10: Elwen's Phylactery (Champion)",
+    chapter: "chapter3",
+    recommendedLevel: 12,
+    finale: true,
+    materials: championMaterials,
+    music: championMusic,
+    victory: pieceDefeated("Elwen"),
+    map: "map15",
+    startCells: [[14, 3], [15, 3], [16, 3], [14, 4], [15, 4], [16, 4], [14, 5], [15, 5], [16, 5]],
+    teamSize,
+    entities: [
+        [15, 27, "elwenChampion"],
+        [15, 28, "phylactery"],
+        [12, 28, "forgottenKnight"],
+        [18, 28, "forgottenKnight"],
+        [13, 29, "skeletonArcher"],
+        [17, 29, "skeletonArcher"],
     ]
 })
