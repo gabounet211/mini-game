@@ -171,6 +171,8 @@ export const levels = new Levels(maps, {
 const startCells: [number, number][] = [[14, 2], [15, 2], [16, 2], [15, 1], [14, 1], [16, 1], [14, 0], [15, 0], [16, 0]]
 const teamSize = 4
 const championMusic = 'championMusic.mp3'
+const miniBossMaterials = { mythril: 1 }
+const championMaterials = { mythril: 2, gabounathium: 1 }
 
 levels.createLevel("chapter1-1", {
     title: "Chapter 1 - 1: First Steps",
@@ -244,6 +246,7 @@ levels.createLevel("chapter1-4", {
 
 levels.createLevel("chapter1-5", {
     title: "Chapter 1 - 5: The Brute (Mini-boss)",
+    materials: miniBossMaterials,
     chapter: "chapter1",
     recommendedLevel: 3,
     introduction: true,
@@ -343,6 +346,7 @@ levels.createLevel("chapter1-10", {
     chapter: "chapter1",
     recommendedLevel: 6,
     finale: true,
+    materials: championMaterials,
     music: championMusic,
     map: "map10",
     startCells: [[14, 3], [15, 3], [16, 3], [14, 4], [15, 4], [16, 4], [14, 5], [15, 5], [16, 5]],
@@ -425,6 +429,7 @@ levels.createLevel("chapter2-4", {
 
 levels.createLevel("chapter2-5", {
     title: "Chapter 2 - 5: The Loyal Berserker (Mini-boss)",
+    materials: miniBossMaterials,
     chapter: "chapter2",
     recommendedLevel: 7,
     music: championMusic,
@@ -522,6 +527,7 @@ levels.createLevel("chapter2-10", {
     chapter: "chapter2",
     recommendedLevel: 8,
     finale: true,
+    materials: championMaterials,
     music: championMusic,
     victory: pieceDefeated("Marco"),
     map: "map20",

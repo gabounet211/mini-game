@@ -5,7 +5,7 @@ import { loadSave, SaveData, writeSave } from "./save"
 import { addMastery, formatSkillName, skillPointsPerLevel } from "./skill"
 import { randomItem, itemName, itemSlots } from "./items"
 import { levels } from "./gltf"
-import { applyHarvest } from "./base"
+import { applyHarvest, Material, resourceNames } from "./base"
 import { applyResearch } from "./research"
 
 export const killExperience = 6
@@ -165,6 +165,13 @@ export function grantDefeatResults(heroes: Piece[], levelKey: string) {
     return lines
 }
 
+export function applyMaterials(save: SaveData, levelKey: string) {
+    const found = Object.entries(levels.getLevel(levelKey).materials ?? {}) as [Material, number][]
+    for (const [material, amount] of found)
+        save.resources[material] += amount
+    return found.length ? ['Materials found: ' + found.map(([material, amount]) => amount + ' ' + resourceNames[material]).join(', ')] : []
+}
+
 export function grantVictoryRewards(heroes: Piece[], levelKey: string) {
     const save = loadSave()
     const lines = [...applyHarvest(save, heroes.map(hero => hero.character.id)), ...applyResearch(save, heroes.map(hero => hero.character.id)), ...applyCasualties(save, heroes, levelKey), ...applyMastery(save, heroes), ...applyMvp(save, heroes)]
@@ -194,6 +201,7 @@ export function grantVictoryRewards(heroes: Piece[], levelKey: string) {
         save.summons++
         lines.push('You found a summon token!')
     }
+    lines.push(...applyMaterials(save, levelKey))
     if (Math.random() < lootChance) {
         const item = randomItem()
         save.inventory.push(item)

@@ -1,6 +1,6 @@
 import { initSkills, migrateMastery, pruneSkills, skillPointsPerLevel } from "./skill"
 import { Character, createHero, createId } from "./character"
-import { emptyResources, Resource } from "./base"
+import { emptyResources, Material } from "./base"
 
 const saveKey = "miniGameSave"
 const saveVersion = 1
@@ -17,7 +17,7 @@ export interface SaveData {
     unlockedLevels: number,
     lastTeam: string[],
     memorial: FallenHero[],
-    resources: Record<Resource, number>,
+    resources: Record<Material, number>,
     harvest: Record<string, Resource>,
     researchers: string[],
     research: ResearchState,

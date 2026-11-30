@@ -35,6 +35,19 @@ describe("forge", () => {
             expect(items[randomItem(() => roll)].advanced).toBeFalsy()
     })
 
+    it("crafts Mythril and Gabounathium items without research, upgrades them with their common resource, and never drops them as loot", () => {
+        const data = save()
+        data.resources.wood = 4
+        data.resources.mythril = 1
+        expect(craft(data, "mythrilStaff")).toBe(false)
+        data.resources.mythril = 2
+        expect(craft(data, "mythrilStaff")).toBe(true)
+        expect(upgradeCost("mythrilStaff")).toEqual({ wood: 3 })
+        expect(dismantleValue("mythrilStaff")).toEqual({ wood: 2, mythril: 1 })
+        for (let roll = 0; roll < 1; roll += 0.05)
+            expect(items[randomItem(() => roll)].rare).toBeFalsy()
+    })
+
     it("upgrades an item up to +3, doubling the cost each time", () => {
         const data = save()
         data.inventory.push("rustySword")

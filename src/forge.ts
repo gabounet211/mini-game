@@ -1,9 +1,9 @@
-import { Resource, resources } from "./base"
+import { Material, materials } from "./base"
 import { getItem, items, parseItemKey, upgradedKey } from "./items"
 import { Stats } from "./stats"
 import { SaveData } from "./save"
 
-export type Cost = Partial<Record<Resource, number>>
+export type Cost = Partial<Record<Material, number>>
 
 export const recipes: Record<string, Cost> = {
     rustySword: { ore: 4, wood: 2 },
@@ -20,6 +20,10 @@ export const recipes: Record<string, Cost> = {
     runedStaff: { wood: 6, ore: 3 },
     plateArmor: { ore: 10, leather: 3 },
     silverAmulet: { ore: 7 },
+    mythrilStaff: { wood: 4, mythril: 2 },
+    mythrilRobe: { leather: 4, mythril: 2 },
+    gabounathiumRing: { ore: 4, gabounathium: 1 },
+    gabounathiumBlade: { ore: 6, mythril: 2, gabounathium: 1 },
 }
 
 export function isRecipeUnlocked(save: SaveData, base: string) {
@@ -30,7 +34,7 @@ export const maxUpgrade = 3
 export const firstUpgradeCost = 3
 
 function mainResource(base: string) {
-    return Object.keys(recipes[base])[0] as Resource
+    return Object.keys(recipes[base])[0] as Material
 }
 
 function upgradeAmount(upgrade: number) {
@@ -38,11 +42,11 @@ function upgradeAmount(upgrade: number) {
 }
 
 export function canAfford(save: SaveData, cost: Cost) {
-    return resources.every(resource => save.resources[resource] >= (cost[resource] ?? 0))
+    return materials.every(resource => save.resources[resource] >= (cost[resource] ?? 0))
 }
 
 export function pay(save: SaveData, cost: Cost) {
-    for (const resource of resources)
+    for (const resource of materials)
         save.resources[resource] -= cost[resource] ?? 0
 }
 
@@ -92,7 +96,7 @@ export function dismantleValue(key: string): Cost | undefined {
     if (!getItem(key) || !recipes[base])
         return undefined
     const value: Cost = {}
-    for (const [resource, amount] of Object.entries(recipes[base]) as [Resource, number][])
+    for (const [resource, amount] of Object.entries(recipes[base]) as [Material, number][])
         value[resource] = Math.floor(amount / 2)
     let spent = 0
     for (let level = 0; level < upgrade; level++)
@@ -108,7 +112,7 @@ export function dismantle(save: SaveData, key: string) {
     if (index < 0 || !value)
         return false
     save.inventory.splice(index, 1)
-    for (const resource of resources)
+    for (const resource of materials)
         save.resources[resource] += value[resource] ?? 0
     return true
 }
