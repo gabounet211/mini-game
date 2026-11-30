@@ -2,6 +2,7 @@ import { Action, areaAction, cure, groundZoneAction, tauntAction, effect, healin
 import { Rarity, Stats, StatWeights } from "./stats"
 import { maxSkillRank, upgradeSkillsForClass } from "./skill"
 import { Character } from "./character"
+import type { WeaponAttack } from "./items"
 import { bloodWhirl, burningGround, chorus, ironProvocation, sanctuary, sureShot, withAwakening } from "./awakening"
 
 export interface CharacterClass {
@@ -374,6 +375,12 @@ export const rarityTierCap: Record<Rarity, number> = {
     uncommon: 4,
     rare: 4,
     legendary: 5,
+}
+
+export function weaponAttackAction(attack: WeaponAttack, basic: Action) {
+    const costs = { bonusDamage: basic.bonusDamage, bonusCrit: basic.bonusCrit }
+    const range = Math.max(attack.range, basic.range)
+    return attack.kind === "magical" ? magicalAttack(attack.name, 1, range, costs) : physicalAttack(attack.name, 1, range, costs)
 }
 
 export const classChangeLevels = [6, 12]

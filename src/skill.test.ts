@@ -153,6 +153,15 @@ describe("weapon attacks", () => {
         expect(weaponAction(soldier)).toBeUndefined()
     })
 
+    it("keeps the class basic attack's bonuses and the longer range", () => {
+        const archmage = hero("archmage")
+        archmage.equipment.weapon = "oakStaff"
+        expect(weaponAction(archmage)).toMatchObject({ name: "staffBolt", range: 5, bonusDamage: 1, info: { damage: "magic" } })
+        const assassin = hero("assassin")
+        assassin.equipment.weapon = "rustySword"
+        expect(weaponAction(assassin)).toMatchObject({ name: "swordSlash", range: 1, bonusCrit: 0.2 })
+    })
+
     it("counts the weapon attack's uses for the basic attack's mastery", () => {
         const piece = { actionPoints: 3, concentration: 0, skillUses: {}, cooldowns: new Map() } as unknown as Parameters<typeof spendAction>[0]
         spendAction(piece, { ...physicalAttack("bowShot", 1, 4), masteryOf: "swordStrike" })
