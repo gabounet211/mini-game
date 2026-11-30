@@ -3,7 +3,7 @@ import { AreaShape } from "./area"
 import { burnDamage, describeEffect, EffectKind, poisonDamage } from "./effect"
 import type { Piece } from "./piece"
 import { Stats } from "./stats"
-import { maxSkillRank, rankedAction } from "./skill"
+import { awakenedAction, maxSkillRank } from "./skill"
 
 export const effectHelp: Record<EffectKind, string> = {
     stun: "skips its next turn",
@@ -59,7 +59,7 @@ export function skillDetails(action: Action, stats: Stats): string[] {
     else if (info.damage === "hybrid")
         lines.push("Deals " + physical + " physical damage and " + magic + " magic damage")
     if (info.damage) {
-        const crit = Math.round((stats.perception * critPerPerception + (action.bonusCrit ?? 0)) * 100)
+        const crit = Math.min(100, Math.round((stats.perception * critPerPerception + (action.bonusCrit ?? 0)) * 100))
         lines.push("Critical chance " + crit + "%" + (action.bonusCrit ? " (+" + Math.round(action.bonusCrit * 100) + "% from this skill)" : "") + ", critical hits deal double damage")
     }
     const move = moveText(action)
@@ -78,12 +78,14 @@ export function skillDetails(action: Action, stats: Stats): string[] {
         const target = action.area ? "Each enemy hit" : action.range === 0 ? "This hero" : action.targets === "ally" ? "The ally" : "The target"
         lines.push(target + " gets " + describeEffect(effect) + ": " + effectHelp[effect.kind])
     }
+    if (info.awakening)
+        lines.push("Awakened: " + info.awakening)
     return lines
 }
 
 export function rankDetails(action: Action, stats: Stats) {
     const ranks = Array.from({ length: maxSkillRank + 1 }, (_, index) => index + 1).map(rank => {
-        const ranked = rankedAction(action, rank)
+        const ranked = awakenedAction(action, rank, rank > maxSkillRank)
         return [describeAction(ranked), ...skillDetails(ranked, stats)]
     })
     return ranks.map((lines, index) => index === 0 ? lines : lines.filter(line => !ranks[index - 1].includes(line)))

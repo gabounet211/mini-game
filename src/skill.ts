@@ -55,7 +55,12 @@ export function baseSkill(character: Character, name: string) {
 export function skillAction(character: Character, name: string) {
     const known = character.skills[name]
     const action = known && classActions(known.from).find(action => action.name === name)
-    return action && rankedAction(action, effectiveRank(known))
+    return action && awakenedAction(action, effectiveRank(known), !!known.awakened)
+}
+
+export function awakenedAction(action: Action, rank: number, awakened: boolean) {
+    const ranked = rankedAction(action, rank)
+    return awakened && action.awaken ? action.awaken(ranked) : ranked
 }
 
 export function effectiveRank(known: KnownSkill) {

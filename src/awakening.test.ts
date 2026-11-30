@@ -1,0 +1,107 @@
+import { beforeEach, describe, expect, it, vi } from "vitest"
+import { Object3D } from "three"
+import { Grid } from "./grid"
+import { concentrationBreakEvent, concentrationRoll, Piece, PieceConfig } from "./piece"
+import { createCharacter } from "./character"
+import { characterClasses } from "./characterClass"
+import { Action, critRoll } from "./action"
+import { Game } from "./game"
+import { awakenedAction } from "./skill"
+import { burningGroundTurns, tauntResistance } from "./awakening"
+
+function piece(player: boolean) {
+    const config: PieceConfig = { obj: new Object3D(), name: "test", offset: 0, rarity: "common", actions: [] }
+    const character = createCharacter("test", "common")
+    character.stats = { strength: 4, resistance: 1, constitution: 10, willpower: 4, knowledge: 1, intelligence: 1, dexterity: 4, perception: 1 }
+    return new Piece(config, character, player)
+}
+
+function setup(pieces: [x: number, y: number, piece: Piece][]) {
+    const grid = Object.create(Grid.prototype) as Grid
+    const cells: Record<string, true | Piece> = {}
+    for (let x = 0; x < 6; x++)
+        for (let y = 0; y < 6; y++)
+            cells[x + ',' + y] = true
+    for (const [x, y, piece] of pieces)
+        cells[x + ',' + y] = piece
+    Object.assign(grid, { cells })
+    const addGroundZone = vi.fn()
+    return { game: { gameLogic: { grid, addGroundZone } } as unknown as Game, addGroundZone }
+}
+
+function awakened(classKey: string, name: string): Action {
+    const action = characterClasses[classKey].actions.find(action => action.name === name)!
+    return awakenedAction(action, 1, true)
+}
+
+beforeEach(() => {
+    critRoll.next = () => 0.99
+    concentrationRoll.next = () => 1
+    concentrationBreakEvent.notify = () => {}
+})
+
+describe("awakened signature skills", () => {
+    it("gives an awakened version to the six signature skills of their classes", () => {
+        const signatures: [string, string][] = [["elementalist", "fireball"], ["archmage", "fireball"], ["cleric", "divineHealing"], ["saint", "divineHealing"], ["berserker", "whirlwind"], ["ravager", "whirlwind"], ["sharpshooter", "headShot"], ["marksman", "headShot"], ["guard", "taunt"], ["shieldbearer", "taunt"], ["bard", "inspireChord"]]
+        for (const [classKey, name] of signatures)
+            expect(awakened(classKey, name).info?.awakening).toBeTruthy()
+        expect(awakened("lumberjack", "heavyChop").info?.awakening).toBeUndefined()
+    })
+
+    it("fireball leaves the ground burning", () => {
+        const mage = piece(true), enemy = piece(false)
+        const { game, addGroundZone } = setup([[0, 0, mage], [3, 3, enemy]])
+        awakened("elementalist", "fireball").action(game, enemy, mage)
+        expect(addGroundZone).toHaveBeenCalledWith(expect.objectContaining({ player: true, turns: burningGroundTurns, effect: expect.objectContaining({ kind: "burn" }) }))
+        expect(addGroundZone.mock.calls[0][0].cells).toHaveLength(5)
+    })
+
+    it("divine healing cures the ally and heals its neighbours for half", () => {
+        const cleric = piece(true), ally = piece(true), neighbour = piece(true), enemy = piece(false)
+        const { game } = setup([[0, 0, cleric], [2, 2, ally], [2, 3, neighbour], [3, 2, enemy]])
+        ally.healt = 1
+        neighbour.healt = 1
+        enemy.healt = 1
+        ally.addEffect({ kind: "poison", amount: 0, turns: 2 }, true)
+        awakened("cleric", "divineHealing").action(game, ally, cleric)
+        expect(ally.healt).toBe(1 + 2 + 2)
+        expect(ally.hasEffect("poison")).toBe(false)
+        expect(neighbour.healt).toBe(1 + 2)
+        expect(enemy.healt).toBe(1)
+    })
+
+    it("whirlwind gives back 1 HP per enemy hit", () => {
+        const berserker = piece(true)
+        const { game } = setup([[2, 2, berserker], [2, 3, piece(false)], [3, 2, piece(false)], [1, 2, piece(true)]])
+        berserker.healt = 3
+        awakened("berserker", "whirlwind").action(game, undefined, berserker)
+        expect(berserker.healt).toBe(5)
+    })
+
+    it("head shot is always a critical hit", () => {
+        const shooter = piece(true), enemy = piece(false)
+        const { game } = setup([[0, 0, shooter], [0, 4, enemy]])
+        const before = enemy.healt
+        const headShot = awakened("sharpshooter", "headShot")
+        headShot.action(game, enemy, shooter)
+        expect(before - enemy.healt).toBe((3 + (headShot.bonusDamage ?? 0)) * 2)
+    })
+
+    it("taunt also gives the caster resistance", () => {
+        const guard = piece(true), enemy = piece(false)
+        const { game } = setup([[2, 2, guard], [2, 3, enemy]])
+        awakened("guard", "taunt").action(game, undefined, guard)
+        expect(enemy.hasEffect("taunt")).toBe(true)
+        expect(guard.effectAmount("resistanceUp")).toBe(tauntResistance)
+    })
+
+    it("inspire chord reaches every ally within 2 cells of the target", () => {
+        const bard = piece(true), ally = piece(true), near = piece(true), far = piece(true), enemy = piece(false)
+        const { game } = setup([[0, 0, bard], [2, 2, ally], [2, 4, near], [5, 5, far], [3, 2, enemy]])
+        awakened("bard", "inspireChord").action(game, ally, bard)
+        expect(ally.hasEffect("willpowerUp")).toBe(true)
+        expect(near.hasEffect("willpowerUp")).toBe(true)
+        expect(far.hasEffect("willpowerUp")).toBe(false)
+        expect(enemy.hasEffect("willpowerUp")).toBe(false)
+    })
+})
