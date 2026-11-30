@@ -6,6 +6,7 @@ import { GameLogic } from "./gamelogic";
 import { AudioManager } from "./audioManager";
 import { Character } from "./character";
 import { levels } from "./gltf";
+import { concentrationBreakEvent } from "./piece";
 
 
 
@@ -47,6 +48,7 @@ export class Game {
         this.sun.position.set(5, 10, 3)
         this.scene.add(this.sun)
 
+        concentrationBreakEvent.notify = (piece, lost) => this.ui.showBanner(piece.name + " is hit and loses " + lost + " concentration")
         this.gameLogic = new GameLogic(this.scene, this.cameraControle, team, levelKey, reserve);
         this.selector = new Selector(this.cameraControle, this.gameLogic, this.ui)
         this.scene.add(this.selector.obj)

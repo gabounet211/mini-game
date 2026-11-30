@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it } from "vitest"
 import { Object3D } from "three"
 import { Grid } from "./grid"
-import { Piece, PieceConfig } from "./piece"
+import { concentrationBreakEvent, concentrationRoll, Piece, PieceConfig } from "./piece"
 import { createCharacter } from "./character"
 import { allyBonus, areaAction, canUse, critRoll, cure, healing, hybridAttack, magicalAttack, physicalAttack, spendAction, statusAction, tauntAction, willpowerDrain } from "./action"
 import { Game } from "./game"
@@ -28,6 +28,8 @@ function setup(pieces: [x: number, y: number, piece: Piece][]) {
 
 beforeEach(() => {
     critRoll.next = () => 1
+    concentrationRoll.next = () => 1
+    concentrationBreakEvent.notify = () => {}
 })
 
 describe("allyBonus", () => {
@@ -214,6 +216,48 @@ describe("concentration and cooldowns", () => {
         const before = enemy.healt
         hybridAttack("spellStrike", 2, 1).action(setup([]), enemy, user)
         expect(before - enemy.healt).toBe(3 + 3)
+    })
+
+    it("can break the concentration of a caster hit by an enemy, less often with high willpower", () => {
+        const mage = piece(true)
+        const enemy = piece(false)
+        mage.usesConcentration = true
+        concentrationRoll.next = () => 0.34
+        physicalAttack("strike", 1, 1).action(setup([]), mage, enemy)
+        expect(mage.concentration).toBe(2)
+        concentrationRoll.next = () => 0.36
+        physicalAttack("strike", 1, 1).action(setup([]), mage, enemy)
+        expect(mage.concentration).toBe(2)
+        mage.stats.willpower = 10
+        mage.concentration = 4
+        concentrationRoll.next = () => 0
+        physicalAttack("strike", 1, 1).action(setup([]), mage, enemy)
+        expect(mage.concentration).toBe(4)
+    })
+
+    it("does not break concentration on burn, poison, reactions or an ally's hit", () => {
+        const mage = piece(true)
+        const ally = piece(true)
+        const enemy = piece(false)
+        mage.usesConcentration = true
+        concentrationRoll.next = () => 0
+        mage.takeDamage(2, "magic", enemy, false)
+        physicalAttack("strike", 1, 1).action(setup([]), mage, ally)
+        expect(mage.concentration).toBe(4)
+    })
+
+    it("tells the game how much concentration was lost", () => {
+        const mage = piece(true)
+        const enemy = piece(false)
+        mage.usesConcentration = true
+        mage.concentration = 1
+        const losses: number[] = []
+        concentrationBreakEvent.notify = (_piece, lost) => losses.push(lost)
+        concentrationRoll.next = () => 0
+        physicalAttack("strike", 1, 1).action(setup([]), mage, enemy)
+        physicalAttack("strike", 1, 1).action(setup([]), mage, enemy)
+        expect(mage.concentration).toBe(0)
+        expect(losses).toEqual([1])
     })
 })
 
