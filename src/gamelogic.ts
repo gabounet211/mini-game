@@ -9,6 +9,8 @@ import { Character, createCharacter } from "./character";
 import { Piece, PieceConfig } from "./piece";
 import { concentrationRegen } from "./action";
 import { grantDefeatResults, grantVictoryRewards } from "./rewards";
+import { Drug, drugAction, drugs, drugStock } from "./drug";
+import { loadSave } from "./save";
 import { allEnemiesDefeated, allHeroesDefeated, EndCondition } from "./endCondition";
 
 const STATE = {
@@ -35,6 +37,7 @@ export class GameLogic {
     round = 1
     reserve?: Character
     arrival?: Piece
+    drugStock: Record<Drug, number> = { volonthium: 0, comprehiensium: 0 }
 
 
     constructor(
@@ -46,6 +49,8 @@ export class GameLogic {
     ) {
         this.levelKey = levelKey
         this.reserve = reserve
+        const save = loadSave()
+        this.drugStock = { volonthium: drugStock(save, "volonthium"), comprehiensium: drugStock(save, "comprehiensium") }
         scene.add(this.zoneGroup)
         const desLevel1 = levels.getLevel(levelKey)
         this.grid = new Grid(levels.maps[desLevel1.map])
@@ -114,6 +119,7 @@ export class GameLogic {
         const piece = this.grid.add(levels.entities[character.entity as keyof typeof levels.entities], character, cell, true)
         if (character.injured)
             piece.healt = Math.ceil(piece.maxHealt / 2)
+        piece.actions = [...piece.actions, ...drugs.filter(drug => this.drugStock[drug] > 0).map(drugAction)]
         return piece
     }
 

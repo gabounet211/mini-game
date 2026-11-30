@@ -6,6 +6,7 @@ import { Character } from "./character";
 import { characterClasses } from "./characterClass";
 import { equippedStats } from "./items";
 import { equippedActions } from "./skill";
+import type { Drug } from "./drug";
 import { burnDamage, effectStatChanges, EffectKind, harmfulEffects, poisonDamage, StatusEffect } from "./effect";
 
 const walkSpeed = 1.5
@@ -65,6 +66,7 @@ export class Piece {
     damageDealt = 0
     healingDone = 0
     lastAttacker: Piece | undefined
+    drugUsed?: Drug
 
     private currentHealt: number
     private mixer: AnimationMixer
@@ -227,7 +229,10 @@ export class Piece {
         this.stats = { ...this.baseStats }
         for (const [stat, value] of Object.entries(changes) as [keyof Stats, number][])
             this.stats[stat] = Math.max(0, this.stats[stat] + value)
-        this.maxActionPoints = deriveAttributes(this.stats).maxActionPoints
+        const attributes = deriveAttributes(this.stats)
+        this.maxActionPoints = attributes.maxActionPoints
+        this.maxConcentration = attributes.maxConcentration
+        this.concentration = Math.min(this.concentration, this.maxConcentration)
     }
 
     startOwnTurn(concentrationRegen: number) {
@@ -253,8 +258,11 @@ export class Piece {
             else
                 effect.turns--
         }
+        const crashes = this.effects.filter(effect => effect.turns <= 0 && effect.crash).map(effect => effect.crash!)
         this.effects = this.effects.filter(effect => effect.turns > 0)
         this.refreshStats()
+        for (const crash of crashes)
+            this.addEffect({ ...crash }, false)
     }
 
     heal(amount: number, healer?: Piece) {

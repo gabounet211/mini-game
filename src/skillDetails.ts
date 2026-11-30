@@ -13,6 +13,8 @@ export const effectHelp: Record<EffectKind, string> = {
     poison: "takes " + poisonDamage + " damage that ignores resistance at the start of each turn",
     willpowerDown: "has less willpower",
     willpowerUp: "has more willpower",
+    knowledgeDown: "has less knowledge (lower maximum concentration)",
+    knowledgeUp: "has more knowledge (higher maximum concentration)",
     resistanceUp: "has more resistance",
     damageUp: "deals more damage",
     immune: "ignores enemy effects and cannot be pushed or pulled",
