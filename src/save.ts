@@ -1,7 +1,7 @@
 import { initSkills, migrateMastery, pruneSkills, skillPointsPerLevel } from "./skill"
 import { randomNation } from "./nation"
 import { canWield } from "./characterClass"
-import { Character, createHero, createId } from "./character"
+import { Character, createHero, createId, earlySummonChances, rollRarity } from "./character"
 import { emptyResources, Material, Resource } from "./base"
 import type { Drug } from "./drug"
 
@@ -92,7 +92,7 @@ function migrateUnlockedLevels(data: { unlockedLevels?: number, levelLayout?: nu
 export function loadOrCreateSave(): SaveData {
     const save = loadSave()
     if (!save.roster.length) {
-        save.roster = Array.from({ length: startingHeroes }, () => createHero("hero"))
+        save.roster = Array.from({ length: startingHeroes }, () => createHero("hero", rollRarity(Math.random, earlySummonChances(save.unlockedLevels))))
         writeSave(save)
     }
     return save

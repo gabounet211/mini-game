@@ -1,4 +1,4 @@
-import { Character, createHero, rollRarity } from "./character"
+import { Character, createHero, legendaryUnlock, rollRarity } from "./character"
 import { applyClassChange, canChangeClass, canWield, characterClasses, classChangeNeeds, classChangeOffers, closestClasses, missingStats, undeadBonus } from "./characterClass"
 import { levels } from "./gltf"
 import { deriveAttributes, Rarity, statNames, Stats } from "./stats"
@@ -234,6 +234,12 @@ export class Lobby {
             fill.style.backgroundColor = rarityColors[rarity]
             bar.append(fill)
             odds.append(row, bar)
+        }
+        if (this.save.unlockedLevels <= legendaryUnlock) {
+            const note = document.createElement('div')
+            note.className = 'heroDetails'
+            note.textContent = 'Legendary heroes answer the call once the Goblin Chief (level 1-10) is defeated.'
+            odds.append(note)
         }
         if (!this.save.research.done.includes("summoningRites")) {
             const note = document.createElement('div')
@@ -1328,7 +1334,7 @@ export class Lobby {
         closeButton.addEventListener('click', () => this.showDetails(undefined))
         this.details.replaceChildren(
             title,
-            this.createSection('Progress', [['Level', character.level], ['Experience', character.experience + '/' + experienceToNextLevel(character.level)], ['Stat points', character.statPoints], ['Talent', character.talent ? this.formatName(character.talent) : '-'], ['Nation', character.nation ? nationNames[character.nation] : '-'], ['Next class change', this.classChangeStatus(character)]]),
+            this.createSection('Progress', [['Level', character.level], ['Experience', character.experience + '/' + experienceToNextLevel(character.level, character.rarity)], ['Stat points', character.statPoints], ['Talent', character.talent ? this.formatName(character.talent) : '-'], ['Nation', character.nation ? nationNames[character.nation] : '-'], ['Next class change', this.classChangeStatus(character)]]),
             this.createSection('Attributes', [['HP', attributes.maxHealt], ['AP', attributes.maxActionPoints], ['Ms', attributes.moveRange], ...(equippedActions(character).some(action => action.concentration) ? [['Concentration', attributes.maxConcentration] as [string, number]] : [])]),
             this.createStatsSection(character),
             this.createEquipmentSection(character),

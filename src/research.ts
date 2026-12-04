@@ -1,4 +1,4 @@
-import { Character, rarityChances } from "./character"
+import { Character, earlySummonChances, rarityChances } from "./character"
 import { canAfford, Cost, pay } from "./forge"
 import { SaveData } from "./save"
 import { Rarity } from "./stats"
@@ -89,5 +89,5 @@ export function reserveSize(save: SaveData) {
 }
 
 export function summonChances(save: SaveData) {
-    return hasResearch(save, "summoningRites") ? improvedSummonChances : rarityChances
+    return earlySummonChances(save.unlockedLevels, hasResearch(save, "summoningRites") ? improvedSummonChances : rarityChances)
 }

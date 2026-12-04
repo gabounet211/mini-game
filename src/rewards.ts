@@ -1,4 +1,5 @@
 import { Character } from "./character"
+import { Rarity } from "./stats"
 import { characterClasses } from "./characterClass"
 import { Piece } from "./piece"
 import { loadSave, SaveData, writeSave } from "./save"
@@ -72,15 +73,17 @@ export function applyCasualties(save: SaveData, heroes: Piece[], levelKey: strin
     return lines
 }
 
-export function experienceToNextLevel(level: number) {
-    return 10 * level
+export const legendaryExperience = 1.25
+
+export function experienceToNextLevel(level: number, rarity?: Rarity) {
+    return Math.ceil(10 * level * (rarity === "legendary" ? legendaryExperience : 1))
 }
 
 export function addExperience(character: Character, amount: number) {
     let levelsGained = 0
     character.experience += amount
-    while (character.experience >= experienceToNextLevel(character.level)) {
-        character.experience -= experienceToNextLevel(character.level)
+    while (character.experience >= experienceToNextLevel(character.level, character.rarity)) {
+        character.experience -= experienceToNextLevel(character.level, character.rarity)
         character.level++
         character.statPoints += statPointsPerLevel
         character.skillPoints += skillPointsPerLevel
@@ -92,7 +95,7 @@ export function addExperience(character: Character, amount: number) {
 export function totalExperience(character: Character) {
     let total = character.experience
     for (let level = 1; level < character.level; level++)
-        total += experienceToNextLevel(level)
+        total += experienceToNextLevel(level, character.rarity)
     return total
 }
 

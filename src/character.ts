@@ -41,6 +41,17 @@ export const rarityChances: Record<Rarity, number> = {
     legendary: 0.07,
 }
 
+export const legendaryUnlock = 10
+
+export function withoutLegendary(chances: Record<Rarity, number>): Record<Rarity, number> {
+    const rest = 1 - chances.legendary
+    return { common: chances.common / rest, uncommon: chances.uncommon / rest, rare: chances.rare / rest, legendary: 0 }
+}
+
+export function earlySummonChances(unlockedLevels: number, chances = rarityChances) {
+    return unlockedLevels > legendaryUnlock ? chances : withoutLegendary(chances)
+}
+
 export function rollRarity(random = Math.random, chances = rarityChances): Rarity {
     let roll = random()
     for (const [rarity, chance] of Object.entries(chances) as [Rarity, number][]) {
