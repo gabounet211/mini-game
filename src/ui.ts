@@ -7,6 +7,8 @@ import { willAuraSize, willDrain } from "./lich"
 import { describeEffect } from "./effect"
 import { itemName } from "./items"
 import { SettingMenu } from "./settingMenu"
+import { FeedbackContext } from "./feedback"
+import { levels } from "./gltf"
 
 
 
@@ -29,6 +31,7 @@ export class Ui {
     private actionButtonsByAction = new Map<Action, HTMLButtonElement>()
     private bannerTimeout: number | undefined
     private endScreenShown = false
+    private setting: SettingMenu
 
     constructor(public game: Game) {
         this.partyCards.id = 'partyCards'
@@ -39,7 +42,7 @@ export class Ui {
         this.sheet.append(this.sheetName, this.sheetHealth, this.sheetHealthBar.element, this.sheetPoints, this.sheetDetails)
         document.body.append(this.sheet)
 
-        new SettingMenu(() => this.game.audio)
+        this.setting = new SettingMenu(() => this.game.audio, () => this.feedbackContext())
 
         this.endTurnButton.id = 'endTurn'
         this.endTurnButton.textContent = 'End turn'
@@ -94,8 +97,21 @@ export class Ui {
         const lobbyButton = document.createElement('button')
         lobbyButton.textContent = 'Back to lobby'
         lobbyButton.addEventListener('click', () => location.reload())
-        this.endScreen.append(title, reward, lobbyButton)
+        const feedbackButton = document.createElement('button')
+        feedbackButton.textContent = 'Give feedback'
+        feedbackButton.addEventListener('click', () => this.setting.openFeedback())
+        const buttons = document.createElement('div')
+        buttons.className = 'endButtons'
+        buttons.append(feedbackButton, lobbyButton)
+        this.endScreen.append(title, reward, buttons)
         setTimeout(() => this.endScreen.style.display = 'flex', 2500)
+    }
+
+    private feedbackContext(): FeedbackContext {
+        const logic = this.game.gameLogic
+        const result = logic.state === "Victory" || logic.state === "Defeat" ? logic.state : logic.state === "Placement" ? "Placement" : "In progress"
+        const team = logic.heroes.map(hero => hero.name + " (" + (hero.character.characterClass ?? hero.character.entity) + ", " + hero.character.rarity + ", lv " + hero.character.level + ")").join("; ")
+        return { level: levels.getLevel(logic.levelKey).title, result, rounds: logic.round, team }
     }
 
     showSheet(piece: Piece | undefined) {

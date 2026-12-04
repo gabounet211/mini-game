@@ -9,7 +9,7 @@ import { playLobbyMusic } from './audioManager';
 import { SettingMenu } from './settingMenu';
 
 const lobbyMusic = playLobbyMusic()
-const lobbySetting = new SettingMenu(() => lobbyMusic)
+const lobbySetting = new SettingMenu(() => lobbyMusic, () => ({ level: 'Lobby' }))
 const save = loadOrCreateSave()
 const village = new Village(save, building => lobby.open(building))
 const lobby = new Lobby(save, (team, levelKey, reserve) => {
