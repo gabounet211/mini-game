@@ -6,7 +6,7 @@ export interface StoryPanel {
 export const chapterStories: Record<string, StoryPanel> = {
     chapter1: {
         title: "Chapter 1: The Goblin Raids",
-        text: "Smoke rises over the border farms. A goblin tribe has come up out of the Wasteland and raids the villages at the edge of the forest. The elders have lit the old summoning circle and called a new company to stand between the raiders and their homes.",
+        text: "Smoke rose over the border farms. A goblin tribe had come up out of the Wasteland to raid the villages at the edge of the forest, and the villagers had no one to stand between the raiders and their homes. Relive the raids as they unfolded.",
     },
 }
 
@@ -40,7 +40,7 @@ export const levelStories: Record<string, { intro?: string, outro?: string }> = 
         outro: "The village stands, barely. The elders no longer talk of driving the goblins off. They talk of ending them.",
     },
     "chapter1-8": {
-        intro: "The goblin camp is close. Clear its outer posts so the company can reach it.",
+        intro: "The goblin camp is close. Clear its outer posts to open the way in.",
         outro: "Beyond the posts, a drum starts beating. The camp knows you are coming.",
     },
     "chapter1-9": {
