@@ -7,6 +7,7 @@ import { AudioManager } from "./audioManager";
 import { Character } from "./character";
 import { levels } from "./gltf";
 import { concentrationBreakEvent, phylacteryEvent } from "./piece";
+import { showStory, storyBefore } from "./story";
 
 
 
@@ -61,6 +62,8 @@ export class Game {
             this.ui.showBanner('Place your heroes')
         }
         this.announceTurn()
+        const level = levels.getLevel(levelKey)
+        showStory(storyBefore(levelKey, level.chapter, level.title))
     }
 
     endTurn() {

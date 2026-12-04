@@ -9,6 +9,7 @@ import { itemName } from "./items"
 import { SettingMenu } from "./settingMenu"
 import { FeedbackContext } from "./feedback"
 import { levels } from "./gltf"
+import { storyAfter } from "./story"
 
 
 
@@ -94,6 +95,10 @@ export class Ui {
             row.textContent = line
             return row
         }))
+        const outro = storyAfter(this.game.gameLogic.levelKey, state === "Victory")
+        const story = document.createElement('p')
+        story.className = 'storyText'
+        story.textContent = outro ?? ''
         const lobbyButton = document.createElement('button')
         lobbyButton.textContent = 'Back to lobby'
         lobbyButton.addEventListener('click', () => location.reload())
@@ -103,7 +108,7 @@ export class Ui {
         const buttons = document.createElement('div')
         buttons.className = 'endButtons'
         buttons.append(feedbackButton, lobbyButton)
-        this.endScreen.append(title, reward, buttons)
+        this.endScreen.append(title, ...(outro ? [story] : []), reward, buttons)
         setTimeout(() => this.endScreen.style.display = 'flex', 2500)
     }
 

@@ -1366,3 +1366,37 @@ body.targeting canvas{
 @keyframes summonSpin{
   to{ transform: rotate(360deg); }
 }
+
+#storyPanel{
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 16px;
+  width: 460px;
+  padding: 28px 32px;
+  border: 1px solid var(--gold-dark);
+  border-radius: 14px;
+  background-color: var(--panel);
+  box-shadow: 0 0 0 1px var(--line), 0 12px 40px rgba(0, 0, 0, 0.5);
+  z-index: 450;
+}
+
+.storyTitle{
+  font-family: var(--title-font);
+  font-weight: 700;
+  font-size: 1.3rem;
+  color: var(--gold);
+  text-align: center;
+}
+
+.storyText{
+  margin: 0;
+  max-width: 420px;
+  font-size: 1.1rem;
+  font-style: italic;
+  color: var(--text);
+  text-align: center;
+}
