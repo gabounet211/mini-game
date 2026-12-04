@@ -12,6 +12,16 @@ describe("addExperience", () => {
         expect(experienceToNextLevel(3)).toBe(30)
     })
 
+    it("asks legendary heroes for 25% more XP", () => {
+        expect(experienceToNextLevel(1, "legendary")).toBe(13)
+        expect(experienceToNextLevel(4, "legendary")).toBe(50)
+        expect(experienceToNextLevel(4, "rare")).toBe(40)
+        const character = { level: 1, experience: 0, statPoints: 0, rarity: "legendary" } as Parameters<typeof addExperience>[0]
+        expect(addExperience(character, 12)).toBe(0)
+        expect(addExperience(character, 1)).toBe(1)
+        expect(totalExperience({ ...character, level: 3, experience: 0 })).toBe(13 + 25)
+    })
+
     it("keeps the leftover XP and gives stat points", () => {
         const character = { level: 1, experience: 0, statPoints: 0 } as Parameters<typeof addExperience>[0]
         expect(addExperience(character, 9)).toBe(0)

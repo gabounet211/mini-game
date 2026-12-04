@@ -62,11 +62,26 @@ describe("research", () => {
 
     it("improves summon chances once researched", () => {
         const data = save()
+        data.unlockedLevels = 11
         expect(summonChances(data)).toBe(rarityChances)
         data.research.done.push("summoningRites")
         expect(summonChances(data)).toBe(improvedSummonChances)
         expect(rollRarity(() => 0.92, improvedSummonChances)).toBe("legendary")
         expect(rollRarity(() => 0.92, rarityChances)).toBe("rare")
+    })
+
+    it("keeps legendary heroes out of summons until level 1-10 is won", () => {
+        const data = save()
+        data.unlockedLevels = 10
+        const early = summonChances(data)
+        expect(early.legendary).toBe(0)
+        expect(early.common + early.uncommon + early.rare).toBeCloseTo(1)
+        expect(early.common / early.rare).toBeCloseTo(rarityChances.common / rarityChances.rare)
+        expect(rollRarity(() => 0.99, early)).toBe("rare")
+        data.research.done.push("summoningRites")
+        expect(summonChances(data).legendary).toBe(0)
+        data.unlockedLevels = 11
+        expect(summonChances(data)).toBe(improvedSummonChances)
     })
 })
 
