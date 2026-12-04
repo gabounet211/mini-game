@@ -1,6 +1,7 @@
 import { VolumeKind } from "./audioManager"
 import { clearSave } from "./save"
 import { desktop } from "./desktop"
+import { FeedbackContext, FeedbackForm } from "./feedback"
 
 export interface VolumeControl {
     volumes: Record<VolumeKind, number>,
@@ -12,8 +13,10 @@ export class SettingMenu {
     private menu = document.createElement('div')
     private volumeSliders = new Map<VolumeKind, HTMLInputElement>()
     private listeners = new AbortController()
+    private feedback: FeedbackForm
 
-    constructor(private audio: () => VolumeControl) {
+    constructor(private audio: () => VolumeControl, feedbackContext: () => FeedbackContext) {
+        this.feedback = new FeedbackForm(feedbackContext)
         this.button.id = 'setting'
         this.button.textContent = 'Setting'
         this.button.addEventListener('click', () => this.setVisible(this.menu.style.display !== 'flex'))
@@ -29,6 +32,12 @@ export class SettingMenu {
         this.listeners.abort()
         this.button.remove()
         this.menu.remove()
+        this.feedback.remove()
+    }
+
+    openFeedback() {
+        this.setVisible(false)
+        this.feedback.open()
     }
 
     private build() {
@@ -53,6 +62,11 @@ export class SettingMenu {
             row.append(slider)
             this.menu.append(row)
         }
+
+        const feedbackButton = document.createElement('button')
+        feedbackButton.textContent = 'Feedback'
+        feedbackButton.addEventListener('click', () => this.openFeedback())
+        this.menu.append(feedbackButton)
 
         const resetButton = document.createElement('button')
         resetButton.textContent = 'Reset save'

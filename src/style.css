@@ -1174,3 +1174,62 @@ body.targeting canvas{
   flex-direction: column;
   gap: 4px;
 }
+
+#feedbackForm{
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  display: none;
+  flex-direction: column;
+  gap: 12px;
+  width: 360px;
+  padding: 24px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background-color: var(--panel);
+  z-index: 500;
+}
+
+.feedbackTitle{
+  font-family: var(--title-font);
+  font-weight: 700;
+  font-size: 1.25rem;
+  color: var(--gold);
+}
+
+.feedbackRating{
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.feedbackRating > div,
+.feedbackButtons,
+.endButtons{
+  display: flex;
+  gap: 8px;
+}
+
+.feedbackButtons{
+  justify-content: flex-end;
+}
+
+.selectedRating{
+  border-color: var(--gold);
+  box-shadow: 0 0 0 1px var(--gold);
+}
+
+#feedbackForm textarea{
+  resize: vertical;
+  padding: 8px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background-color: var(--panel-dark);
+  color: var(--text);
+  font: inherit;
+}
+
+.feedbackStatus{
+  min-height: 1.5em;
+  color: var(--text-soft);
+}
