@@ -1,4 +1,5 @@
 import { Character, createHero, legendaryUnlock, rollRarity } from "./character"
+import { playSummon } from "./summonAnimation"
 import { applyClassChange, canChangeClass, canWield, characterClasses, classChangeNeeds, classChangeOffers, closestClasses, missingStats, undeadBonus } from "./characterClass"
 import { levels } from "./gltf"
 import { deriveAttributes, Rarity, statNames, Stats } from "./stats"
@@ -1501,9 +1502,13 @@ export class Lobby {
         if (this.save.summons < 1)
             return
         this.save.summons--
-        this.lastSummon = createHero("hero", rollRarity(Math.random, summonChances(this.save)))
-        this.save.roster.push(this.lastSummon)
+        const hero = createHero("hero", rollRarity(Math.random, summonChances(this.save)))
+        this.lastSummon = hero
+        this.save.roster.push(hero)
         writeSave(this.save)
         this.render()
+        const characterClass = hero.characterClass ? characterClasses[hero.characterClass] : undefined
+        const details = [characterClass ? 'Tier ' + characterClass.tier : '', hero.nation ? nationNames[hero.nation] : ''].filter(text => text).join(' · ')
+        playSummon(hero.rarity, rarityColors[hero.rarity], characterClass?.name ?? hero.entity, details)
     }
 }
