@@ -21,10 +21,13 @@ describe("story", () => {
         expect(storyAfter("chapter1-10", false)).toBeUndefined()
     })
 
-    it("has an introduction and an ending for each level of chapter 1", () => {
-        for (let level = 1; level <= 10; level++) {
-            expect(levelStories["chapter1-" + level]?.intro).toBeTruthy()
-            expect(levelStories["chapter1-" + level]?.outro).toBeTruthy()
+    it("has an introduction and an ending for each level of chapters 1 to 3", () => {
+        for (let chapter = 1; chapter <= 3; chapter++) {
+            expect(chapterStories["chapter" + chapter]).toBeTruthy()
+            for (let level = 1; level <= 10; level++) {
+                expect(levelStories["chapter" + chapter + "-" + level]?.intro).toBeTruthy()
+                expect(levelStories["chapter" + chapter + "-" + level]?.outro).toBeTruthy()
+            }
         }
     })
 })
