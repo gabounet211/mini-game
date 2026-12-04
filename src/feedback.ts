@@ -77,6 +77,7 @@ export class FeedbackForm {
 
     open() {
         const answers: FeedbackAnswers = { ratings: {}, comment: "" }
+        let sending = false
         const title = document.createElement('div')
         title.className = 'feedbackTitle'
         title.textContent = 'Feedback'
@@ -117,14 +118,16 @@ export class FeedbackForm {
         const sendButton = document.createElement('button')
         sendButton.textContent = 'Send'
         sendButton.addEventListener('click', async () => {
-            sendButton.disabled = true
+            sending = true
+            update()
             status.textContent = 'Sending...'
             if (await sendFeedback(answers, this.context())) {
                 status.textContent = 'Thank you!'
                 setTimeout(() => this.close(), 1200)
             } else {
                 status.textContent = 'Could not send. Check your connection.'
-                sendButton.disabled = false
+                sending = false
+                update()
             }
         })
 
@@ -136,7 +139,7 @@ export class FeedbackForm {
         buttons.className = 'feedbackButtons'
         buttons.append(cancelButton, sendButton)
 
-        const update = () => sendButton.disabled = !hasAnswer(answers)
+        const update = () => sendButton.disabled = sending || !hasAnswer(answers)
         update()
 
         this.panel.replaceChildren(title, ...rows, comment, status, buttons)
