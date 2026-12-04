@@ -14,7 +14,7 @@ export const chapterStories: Record<string, StoryPanel> = {
     },
     chapter3: {
         title: "Chapter 3: The Lich's Incursion",
-        text: "In the north-west duchy, at the foot of the Great Summit, the dead began to rise. Elwen had once been a healer of the Kingdom; a voice she took for Gymtar's was Teraton's, and an artifact from the Wasteland drank her heart away. Reinforcements from the capital were weeks away. Relive the incursion as it unfolded.",
+        text: "In the north-west duchy, at the foot of the Great Summit, the dead began to rise. Behind them walked Elwen, once a healer of the Kingdom. Reinforcements from the capital were weeks away. Relive the incursion as it unfolded.",
     },
 }
 
