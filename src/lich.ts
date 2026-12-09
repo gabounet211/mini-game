@@ -17,7 +17,7 @@ export function raiseDead(lich: Piece, game: Game) {
         return []
     const raised: Piece[] = []
     for (let count = 0; count < raisePerTurn; count++) {
-        const dead = [...grid.fallen].reverse().find(dead => dead.player === lich.player && dead.config.undead && dead !== lich)
+        const dead = [...grid.fallen].reverse().find(dead => dead.player === lich.player && dead.config.undead && !dead.banished && dead !== lich)
         if (!dead)
             break
         const cell = freeCellNear(from, game)

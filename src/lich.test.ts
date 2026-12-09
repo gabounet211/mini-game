@@ -48,6 +48,14 @@ describe("Elwen", () => {
         expect(game.gameLogic.grid.fallen).toEqual([zombie, hero])
     })
 
+    it("does not raise an undead banished by the Exorcist", () => {
+        const elwen = piece(false, { undead: true, lich: true })
+        const zombie = piece(false, { name: "Zombie", undead: true })
+        zombie.banished = true
+        const game = setup([[5, 5, elwen]], [zombie])
+        expect(raiseDead(elwen, game)).toHaveLength(0)
+    })
+
     it("does not raise fallen heroes", () => {
         const elwen = piece(false, { undead: true, lich: true })
         const game = setup([[5, 5, elwen]], [piece(true)])
