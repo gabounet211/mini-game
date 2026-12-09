@@ -32,7 +32,7 @@ export function formatSkillName(name: string) {
 
 function classActions(classKey?: string) {
     if (classKey === fusionClass)
-        return fusionActions
+        return fusionActions()
     return classKey ? characterClasses[classKey]?.actions ?? [] : []
 }
 

@@ -21,7 +21,7 @@ const bulwark = fusionRecipes.find(recipe => recipe.result === "bulwark")!
 describe("skill fusion", () => {
     it("has an action for every recipe", () => {
         for (const recipe of fusionRecipes)
-            expect(fusionActions.some(action => action.name === recipe.result)).toBe(true)
+            expect(fusionActions().some(action => action.name === recipe.result)).toBe(true)
     })
 
     it("uses class skills as ingredients", () => {
@@ -71,7 +71,7 @@ describe("skill fusion", () => {
     })
 
     it("prices fused spells with concentration", () => {
-        const toxicFlame = fusionActions.find(action => action.name === "toxicFlame")!
+        const toxicFlame = fusionActions().find(action => action.name === "toxicFlame")!
         expect(toxicFlame.concentration).toBeGreaterThan(0)
         expect(toxicFlame.ranks?.every(rank => rank.concentration === toxicFlame.concentration)).toBe(true)
     })

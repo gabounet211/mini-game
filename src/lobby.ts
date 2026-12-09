@@ -413,7 +413,7 @@ export class Lobby {
             const fusionGrid = document.createElement('div')
             fusionGrid.className = 'skillGrid'
             for (const recipe of fusions) {
-                const action = fusionActions.find(fused => fused.name === recipe.result)!
+                const action = fusionActions().find(fused => fused.name === recipe.result)!
                 const card = document.createElement('div')
                 card.className = 'skillCard learnable'
                 const text = document.createElement('div')
