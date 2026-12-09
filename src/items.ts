@@ -3,6 +3,8 @@ import { statNames, Stats } from "./stats"
 
 export type ItemSlot = keyof Equipment
 
+export type ItemPower = "lifeOnKill" | "thorns" | "venom" | "sunder" | "channel"
+
 export interface Item {
     name: string,
     slot: ItemSlot,
@@ -10,6 +12,24 @@ export interface Item {
     advanced?: boolean,
     rare?: boolean,
     attack?: WeaponAttack,
+    power?: ItemPower,
+}
+
+export const lifeOnKillHeal = 2
+export const thornsShare = 0.25
+export const venomMaxStacks = 5
+export const venomTurns = 3
+export const sunderResistance = 3
+export const sunderMaxStacks = 3
+export const sunderTurns = 2
+export const channelConcentration = 2
+
+export const itemPowerTexts: Record<ItemPower, string> = {
+    lifeOnKill: "Heals " + lifeOnKillHeal + " HP each time the wearer defeats an enemy",
+    thorns: "Sends back " + thornsShare * 100 + "% of the damage of each enemy hit (at least 1)",
+    venom: "Each weapon attack adds 1 stack of poison (up to " + venomMaxStacks + ", 1 damage per stack each turn)",
+    sunder: "Each weapon attack lowers the target's resistance by " + sunderResistance + " for " + sunderTurns + " turns (up to -" + sunderResistance * sunderMaxStacks + ")",
+    channel: "Gives back " + channelConcentration + " concentration each time the wearer defeats an enemy",
 }
 
 export type WeaponType = "sword" | "bow" | "staff"
@@ -50,6 +70,11 @@ export const items: Record<string, Item> = {
     mythrilRobe: { name: "Mythril Robe", slot: "armor", bonuses: { knowledge: 3, willpower: 2, resistance: 1 }, rare: true },
     gabounathiumRing: { name: "Gabounathium Ring", slot: "jewelry", bonuses: { willpower: 4 }, rare: true },
     gabounathiumBlade: { name: "Gabounathium Blade", slot: "weapon", bonuses: { strength: 3, willpower: 3 }, rare: true, attack: weapon("sword", 1) },
+    bloodboundRing: { name: "Bloodbound Ring", slot: "jewelry", bonuses: { constitution: 1 }, rare: true, power: "lifeOnKill" },
+    thornedMail: { name: "Thorned Mail", slot: "armor", bonuses: { resistance: 3 }, rare: true, power: "thorns" },
+    venomDagger: { name: "Venom Dagger", slot: "weapon", bonuses: { dexterity: 2, strength: 1 }, rare: true, attack: weapon("sword", 1), power: "venom" },
+    guardbreaker: { name: "Guardbreaker", slot: "weapon", bonuses: { strength: 3 }, rare: true, attack: weapon("sword", 1), power: "sunder" },
+    channelingStaff: { name: "Channeling Staff", slot: "weapon", bonuses: { intelligence: 3, knowledge: 1 }, rare: true, attack: weapon("staff", 4), power: "channel" },
 }
 
 export const classChangeItems: Record<string, { name: string }> = {
@@ -111,4 +136,8 @@ export function equippedStats(character: Character): Stats {
 export function randomItem(random = Math.random) {
     const keys = Object.keys(items).filter(key => !items[key].advanced && !items[key].rare)
     return keys[Math.floor(random() * keys.length)]
+}
+
+export function itemPowers(character: Character): ItemPower[] {
+    return Object.values(character.equipment ?? {}).map(key => key ? getItem(key)?.power : undefined).filter((power): power is ItemPower => !!power)
 }

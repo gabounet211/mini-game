@@ -24,6 +24,11 @@ export const recipes: Record<string, Cost> = {
     mythrilRobe: { leather: 4, mythril: 2 },
     gabounathiumRing: { ore: 4, gabounathium: 1 },
     gabounathiumBlade: { ore: 6, mythril: 2, gabounathium: 1 },
+    bloodboundRing: { ore: 4, mythril: 1 },
+    thornedMail: { ore: 6, leather: 2, mythril: 2 },
+    venomDagger: { ore: 3, herbs: 4, mythril: 1 },
+    guardbreaker: { ore: 6, gabounathium: 1 },
+    channelingStaff: { wood: 4, mythril: 3 },
 }
 
 export function isRecipeUnlocked(save: SaveData, base: string) {

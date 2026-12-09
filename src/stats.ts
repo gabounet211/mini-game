@@ -36,7 +36,7 @@ export function rollStats(budget: number, weights: StatWeights = {}, random = Ma
 export type DamageKind = "physical" | "magic" | "pure"
 
 export function damageReduction(stats: Stats, kind: DamageKind) {
-    return kind === "physical" ? Math.floor(stats.resistance / 3) : 0
+    return kind === "physical" ? Math.max(0, Math.floor(stats.resistance / 3)) : 0
 }
 
 export function deriveAttributes(stats: Stats) {
