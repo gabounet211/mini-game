@@ -86,6 +86,20 @@ describe("rare items with a power", () => {
         expect(before - enemy.healt).toBe(venomMaxStacks)
     })
 
+    it("another poison keeps the dagger stacks and the longer duration", () => {
+        const character = hero({ weapon: "venomDagger" })
+        const user = piece(true, character), enemy = piece(false)
+        const game = setup([[0, 0, user], [1, 0, enemy]])
+        const attack = weaponAction(character)!
+        attack.action(game, enemy, user)
+        attack.action(game, enemy, user)
+        attack.action(game, enemy, user)
+        enemy.addEffect({ kind: "poison", amount: 0, turns: 4 }, true)
+        const poison = enemy.effects.find(effect => effect.kind === "poison")!
+        expect(poison.amount).toBe(3)
+        expect(poison.turns).toBe(4)
+    })
+
     it("the sword lowers the resistance of the target with each weapon attack", () => {
         const character = hero({ weapon: "guardbreaker" })
         const user = piece(true, character), enemy = piece(false)

@@ -244,7 +244,10 @@ export class Piece {
             return false
         if (this.config.undead && effect.kind === "willpowerDown")
             return false
-        const crash = this.effects.find(other => other.kind === effect.kind)?.crash
+        const current = this.effects.find(other => other.kind === effect.kind)
+        if (effect.kind === "poison" && current)
+            effect = { ...effect, amount: Math.max(current.amount, effect.amount), turns: Math.max(current.turns, effect.turns) }
+        const crash = current?.crash
         this.effects = this.effects.filter(other => other.kind !== effect.kind)
         this.effects.push(crash && !effect.crash ? { ...effect, crash } : effect)
         this.refreshStats()
