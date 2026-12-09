@@ -1,4 +1,4 @@
-import { Action, applyEffect } from "./action"
+import { Action } from "./action"
 import { getItem, ItemPower, sunderMaxStacks, sunderResistance, sunderTurns, venomMaxStacks, venomTurns } from "./items"
 import type { Character } from "./character"
 import { canWield, characterClasses, weaponAttackAction } from "./characterClass"
@@ -106,10 +106,12 @@ function withWeaponPower(action: Action, power: ItemPower): Action {
                 return
             if (power === "venom") {
                 const stacks = target.hasEffect("poison") ? Math.min(venomMaxStacks, Math.max(1, target.effectAmount("poison")) + 1) : 1
-                applyEffect(target, user, () => ({ kind: "poison", amount: stacks, turns: venomTurns }))
+                if (target.addEffect({ kind: "poison", amount: stacks, turns: venomTurns }, true) !== false)
+                    user.noteAffected(target)
             } else {
                 const stacks = Math.min(sunderMaxStacks, target.effectAmount("resistanceDown") / sunderResistance + 1)
-                applyEffect(target, user, () => ({ kind: "resistanceDown", amount: stacks * sunderResistance, turns: sunderTurns }))
+                if (target.addEffect({ kind: "resistanceDown", amount: stacks * sunderResistance, turns: sunderTurns }, true) !== false)
+                    user.noteAffected(target)
             }
         },
     }
