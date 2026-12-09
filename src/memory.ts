@@ -151,6 +151,87 @@ export const heroMemories: Record<string, ClassMemories> = {
             "I still walk with my eyes on the ground. Somewhere behind me is the trail that led me here, and I have not forgotten where it started.",
         ],
     },
+    healer: {
+        origin: {
+            alpheim: "In Alpheim, healing is not taught in a school. An old woman of my village saw the light in my hands when I was a child, and took me to the sacred places to learn how to listen to a wound before closing it.",
+            soh: "In the Kingdom, the churches watch closely over anyone who heals without being ordained. I mended the poor in the back streets of my town, and learned to keep my gift quiet when the priests passed by.",
+        },
+        fragments: [
+            "The first time it happened, my little brother had cut his leg on a scythe. I pressed my hands on the wound to stop the blood, and felt something warm leave me. When I lifted them, there was only a scar.",
+            "I learned that a gift has a cost. After a long night at the bedside of a fevered child, I could not stand. She lived. I slept for two days.",
+            "There was a man I could not save. I gave him everything I had, and it was not enough. I still say his name sometimes, so that someone remembers it.",
+            "People think healing is about the body. Most of the time, it is about making someone believe they will wake up tomorrow. The rest follows.",
+        ],
+    },
+    guard: {
+        origin: {
+            soh: "I enlisted in the first brigade of a Kingdom army, the line that stands in front when everything starts. We were many, we were common, and we were the reason the knights behind us could charge.",
+        },
+        fragments: [
+            "They gave me a spear, a shield and a helmet too big for my head. The sergeant said: you will grow into it. I did, one bruise at a time.",
+            "For three years I guarded the same gate. Nothing happened, every night. Then one night something did, and I understood why someone has to stand there anyway.",
+            "My captain used to say that a guard is not measured by the enemies he kills, but by the people still sleeping behind him in the morning.",
+            "I remember the weight of the shield on my arm after a long watch. I have carried heavier things since. None of them felt so much like home.",
+        ],
+    },
+    brawler: {
+        origin: {
+            empire: "In the Empire, the crowd wants blood and sweat on every market day. I fought with bare fists in the pits of my city for a few coins and a lot of cheering, and I learned that respect is something you take with your hands.",
+        },
+        fragments: [
+            "My first fight lasted ten breaths. I lost. The crowd laughed, and an old fighter gave me a bandage and said: come back tomorrow. I did, every day after that.",
+            "I broke my hand against a man twice my size. I won with the other one. The healer said I was a fool. The crowd said my name.",
+            "A good brawler watches the shoulders, not the fists. The body always tells you what it is about to do. Most people do too, if you watch long enough.",
+            "Some nights I still hear the pit: the stamping feet, the shouts, the silence just before a fall. I fought for them then. Now I fight for something else.",
+        ],
+    },
+    scholar: {
+        origin: {
+            alpheim: "I studied at one of the great schools of Alpheim, among shelves that reached the ceiling. I did not want to cast spells. I wanted to know why they work, and where they stop working.",
+        },
+        fragments: [
+            "I spent a whole winter measuring how far a simple light could be pushed before it died. My masters found it pointless. My notebook disagreed.",
+            "One day I proved one of my teachers wrong in front of the whole class. He did not get angry. He shook my hand and said: now you have made an enemy and a friend; choose which one I am.",
+            "We know the rules of magic, not its reason. Every law I wrote down felt like a wall, and behind each wall I could hear something I did not understand yet.",
+            "I left a book half-finished on my desk, with a question written on the last page. I think about that question every day. Maybe out here I will find the answer.",
+        ],
+    },
+    berserker: {
+        origin: {
+            empire: "I belonged to a noble house of the Empire. Not as family: as a weapon. In the Empire a noble is only respected once he owns a berserker, and my master was respected for many years.",
+        },
+        fragments: [
+            "I do not remember my first battle, only the silence afterwards. The others stood far from me. My master was smiling.",
+            "They trained me to let the rage in and never to ask where it came from. One day I asked anyway. The answer frightened me more than any enemy.",
+            "A berserker who cannot stop is a dead berserker. I learned to find my own name at the bottom of the fury, and to climb back up by it.",
+            "I still feel the weight of my master's mark on my armor. I tore it off a long time ago. The place where it was is the only part of me that is truly mine.",
+        ],
+    },
+    elementalist: {
+        origin: {
+            alpheim: "I left the schools of Alpheim to learn magic where it was born: in old forests, on ancient stones, by rivers older than the confederation. There I swore to watch over the balance of the forces of our land.",
+        },
+        fragments: [
+            "My masters said magic is understanding. I agreed, so I went to understand the storm itself. I spent a whole season on a hilltop, soaked to the bone, until the lightning stopped surprising me.",
+            "The first fire I truly called did not come from my hands. It came from the ground, the air and me together. I have never cast a spell alone since.",
+            "I once saw a village drain a lake to water its fields. The land took its revenge in three summers. Balance is not a choice; it is a debt that always comes due.",
+            "Some nights I go back in my mind to an old stone circle where the wind never stops. I can still hear it. It tells me I am not finished yet.",
+        ],
+    },
+    cleric: {
+        origin: {
+            soh: "I served in a church of Gymtar in the Kingdom. I read his laws to the people every morning, and every evening I tried to live by them. The second was always harder than the first.",
+            alpheim: "Alpheim has no churches. I kept a sacred grove of the elves instead, and spoke the old words of reverence for those who came to it. Our gods ask for respect, not for books.",
+            empire: "In the Empire, faith has to be as strong as a sword, or it is trampled. I preached in the garrison towns, and learned to make my god's word heard over the noise of soldiers.",
+            goldenCounts: "In the Golden Counts, even the temples keep accounts. Mine fed the poor of the harbor district, and I spent as much time arguing with merchants for alms as I did in prayer.",
+        },
+        fragments: [
+            "I was chosen for the faith as a child because I never lied, not even to spare a beating. My teachers said truth is the first prayer. I still believe it.",
+            "During a plague, I stayed in the town when the others left. I buried more people than I can count. My faith did not save them. It kept me standing beside them.",
+            "Words have weight when you mean them. The first time I spoke a blessing and felt it hold, I knew my god was listening, or that I finally was.",
+            "The holy books say a god only makes a saint when the faithful are in a danger no mortal can face. I used to hope I would never see such a day. Now I am not so sure.",
+        ],
+    },
 }
 
 export function isMemoryUnlocked(level: number, classChanges: number, unlock: MemoryUnlock) {

@@ -5,8 +5,8 @@ import { classNations, mainNations } from "./nation"
 import { findOrigin, heroMemories, memoryTexts, memoryUnlocks, unlockedMemoryCount } from "./memory"
 
 describe("hero memories", () => {
-    it("has an origin for every nation and four fragments for each common and uncommon class", () => {
-        const starting = Object.keys(characterClasses).filter(key => characterClasses[key].starting && characterClasses[key].tier <= 2)
+    it("has an origin for every nation and four fragments for each starting class", () => {
+        const starting = Object.keys(characterClasses).filter(key => characterClasses[key].starting)
         for (const key of starting) {
             expect(heroMemories[key]?.fragments).toHaveLength(memoryUnlocks.length - 1)
             for (const nation of classNations[key] ?? mainNations)
@@ -30,7 +30,7 @@ describe("hero memories", () => {
         expect(texts).toHaveLength(5)
         expect(texts[0]).toBe(heroMemories.farmer.origin.alpheim)
         expect(memoryTexts("soldier", "goldenCounts")[0]).toBe(heroMemories.soldier.origin.soh)
-        expect(memoryTexts("berserker", "empire")).toEqual([])
+        expect(memoryTexts("knight", "soh")).toEqual([])
     })
 
     it("remembers the starting class", () => {
