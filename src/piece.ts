@@ -4,7 +4,7 @@ import { AiBehavior } from "./aiBehavior";
 import { DamageKind, damageReduction, deriveAttributes, Rarity, Stats } from "./stats";
 import { Character } from "./character";
 import { characterClasses, undeadBonus } from "./characterClass";
-import { equippedStats } from "./items";
+import { channelConcentration, equippedStats, ItemPower, itemPowers, lifeOnKillHeal, thornsShare } from "./items";
 import { equippedActions } from "./skill";
 import type { Drug } from "./drug";
 import { burnDamage, effectStatChanges, EffectKind, harmfulEffects, poisonDamage, StatusEffect } from "./effect";
@@ -80,6 +80,7 @@ export class Piece {
 
     kills = 0
     championKill = false
+    powers: Set<ItemPower>
     banished = false
     lowestHealt = Infinity
     damageDealt = 0
@@ -103,6 +104,7 @@ export class Piece {
     constructor(public config: PieceConfig, public character: Character, public player = false) {
         this.obj = config.obj.clone();
         this.baseStats = equippedStats(character)
+        this.powers = new Set(itemPowers(character))
         this.stats = { ...this.baseStats }
         const attributes = deriveAttributes(this.stats)
         this.maxHealt = config.maxHealt ?? attributes.maxHealt
@@ -242,7 +244,10 @@ export class Piece {
             return false
         if (this.config.undead && effect.kind === "willpowerDown")
             return false
-        const crash = this.effects.find(other => other.kind === effect.kind)?.crash
+        const current = this.effects.find(other => other.kind === effect.kind)
+        if (effect.kind === "poison" && current)
+            effect = { ...effect, amount: Math.max(current.amount, effect.amount), turns: Math.max(current.turns, effect.turns) }
+        const crash = current?.crash
         this.effects = this.effects.filter(other => other.kind !== effect.kind)
         this.effects.push(crash && !effect.crash ? { ...effect, crash } : effect)
         this.refreshStats()
@@ -281,7 +286,7 @@ export class Piece {
         if (this.hasEffect("burn"))
             this.takeDamage(burnDamage, "magic", this.lastAttacker, false)
         if (this.hasEffect("poison"))
-            this.takeDamage(poisonDamage, "pure", this.lastAttacker, false)
+            this.takeDamage(poisonDamage * Math.max(1, this.effectAmount("poison")), "pure", this.lastAttacker, false)
     }
 
     endOwnTurn() {
@@ -334,6 +339,17 @@ export class Piece {
         this.healt -= damage
         if (direct)
             this.breakConcentration(attacker)
+        if (direct && attacker && attacker.player !== this.player && attacker.healt > 0 && this.powers.has("thorns"))
+            attacker.takeDamage(Math.max(1, Math.round(damage * thornsShare)), "pure", this, false)
+    }
+
+    onKill() {
+        if (this.healt <= 0)
+            return
+        if (this.powers.has("lifeOnKill"))
+            this.heal(lifeOnKillHeal)
+        if (this.powers.has("channel"))
+            this.concentration = Math.min(this.maxConcentration, this.concentration + channelConcentration)
     }
 
     beginSkill(name: string) {

@@ -86,6 +86,7 @@ export class Grid {
             if (cell instanceof Piece && cell.healt <= 0) {
                 if (cell.lastAttacker && cell.lastAttacker.player !== cell.player) {
                     cell.lastAttacker.kills++
+                    cell.lastAttacker.onKill()
                     if (cell.lastSkill)
                         cell.lastAttacker.skillRecord(cell.lastSkill).kills++
                     if (cell.config.champion)

@@ -1,5 +1,5 @@
 import { Action } from "./action"
-import { getItem } from "./items"
+import { getItem, ItemPower, sunderMaxStacks, sunderResistance, sunderTurns, venomMaxStacks, venomTurns } from "./items"
 import type { Character } from "./character"
 import { canWield, characterClasses, weaponAttackAction } from "./characterClass"
 
@@ -92,7 +92,29 @@ export function weaponAction(character: Character) {
     const known = basic ? character.skills[basic.name] : undefined
     if (!attack || !basic || !known)
         return undefined
-    return { ...rankedAction(weaponAttackAction(attack, basic), effectiveRank(known)), masteryOf: basic.name }
+    const action = { ...rankedAction(weaponAttackAction(attack, basic), effectiveRank(known)), masteryOf: basic.name }
+    const power = weapon ? getItem(weapon)?.power : undefined
+    return power === "venom" || power === "sunder" ? withWeaponPower(action, power) : action
+}
+
+function withWeaponPower(action: Action, power: ItemPower): Action {
+    return {
+        ...action,
+        action(game, target, user, cell) {
+            action.action.call(this, game, target, user, cell)
+            if (!target || !user || target.player === user.player || target.healt <= 0)
+                return
+            if (power === "venom") {
+                const stacks = target.hasEffect("poison") ? Math.min(venomMaxStacks, Math.max(1, target.effectAmount("poison")) + 1) : 1
+                if (target.addEffect({ kind: "poison", amount: stacks, turns: venomTurns }, true) !== false)
+                    user.noteAffected(target)
+            } else {
+                const stacks = Math.min(sunderMaxStacks, target.effectAmount("resistanceDown") / sunderResistance + 1)
+                if (target.addEffect({ kind: "resistanceDown", amount: stacks * sunderResistance, turns: sunderTurns }, true) !== false)
+                    user.noteAffected(target)
+            }
+        },
+    }
 }
 
 export function weaponReplaces(character: Character) {

@@ -4,7 +4,7 @@ import { applyClassChange, canChangeClass, canWield, characterClasses, classChan
 import { levels } from "./gltf"
 import { deriveAttributes, Rarity, statNames, Stats } from "./stats"
 import { addExperience, experienceToNextLevel, isDeadly, sacrificeExperience, sacrificeValue, summonRewardChance, transferExperience } from "./rewards"
-import { equipmentBonuses, equippedStats, getItem, itemName, itemSlots, ItemSlot, parseItemKey, runeBonus, runeName } from "./items"
+import { equipmentBonuses, equippedStats, getItem, itemName, itemPowerTexts, itemSlots, ItemSlot, parseItemKey, runeBonus, runeName } from "./items"
 import { FallenHero, SaveData, writeSave } from "./save"
 import { describeAction } from "./action"
 import { allEnemiesDefeated, allHeroesDefeated, objectiveText } from "./endCondition"
@@ -816,6 +816,12 @@ export class Lobby {
                     row.append(statName, statValue)
                     panel.append(row)
                 }
+                if (item.power) {
+                    const power = document.createElement('div')
+                    power.className = 'heroDetails'
+                    power.textContent = itemPowerTexts[item.power]
+                    panel.append(power)
+                }
                 const equipTitle = document.createElement('div')
                 equipTitle.className = 'sheetTitle'
                 equipTitle.textContent = 'Equip on'
@@ -1559,7 +1565,9 @@ export class Lobby {
     }
 
     private formatBonuses(key: string) {
-        return Object.entries(getItem(key)?.bonuses ?? {}).map(([stat, value]) => '+' + value + ' ' + this.formatName(stat)).join(', ')
+        const item = getItem(key)
+        const bonuses = Object.entries(item?.bonuses ?? {}).map(([stat, value]) => '+' + value + ' ' + this.formatName(stat))
+        return [...bonuses, ...(item?.power ? [itemPowerTexts[item.power]] : [])].join(', ')
     }
 
     private equip(character: Character, slot: ItemSlot, item: string | undefined) {
