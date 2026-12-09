@@ -56,7 +56,7 @@ function buildFusionActions(): Action[] {
             })),
         byRank(rank => withExtra(
             tauntAction("berserkChallenge", 2, rank === 1 ? 3 : 4, { cooldown: rank === 3 ? 2 : 3 }, 2),
-            "This hero also gets damage +2 while the enemies are taunted",
+            "This hero also gets damage +2 for 2 turns",
             (_game, _target, user) => user && applyEffect(user, user, effect("damageUp", 2, 2)))),
     ]
     for (const action of actions)
