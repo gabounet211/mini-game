@@ -7,7 +7,7 @@ import { characterClasses } from "./characterClass"
 import { Action, critRoll } from "./action"
 import { Game } from "./game"
 import { awakenedAction } from "./skill"
-import { burningGroundTurns, conditionMet, conditionText, hindranceTurns, knockoutTurns, secondWindResistance, tauntResistance } from "./awakening"
+import { burningGroundTurns, conditionMet, conditionText, consecrateHealing, hindranceTurns, knockoutTurns, lastingTurns, secondWindResistance, tauntResistance } from "./awakening"
 
 function piece(player: boolean) {
     const config: PieceConfig = { obj: new Object3D(), name: "test", offset: 0, rarity: "common", actions: [] }
@@ -42,7 +42,7 @@ beforeEach(() => {
 
 describe("awakened signature skills", () => {
     it("gives an awakened version to the signature skills of their classes", () => {
-        const signatures: [string, string][] = [["elementalist", "fireball"], ["archmage", "fireball"], ["cleric", "divineHealing"], ["saint", "divineHealing"], ["berserker", "whirlwind"], ["ravager", "whirlwind"], ["sharpshooter", "headShot"], ["marksman", "headShot"], ["guard", "taunt"], ["shieldbearer", "taunt"], ["bard", "inspireChord"], ["healer", "healingTouch"], ["brawler", "uppercut"], ["exorcist", "banish"], ["knight", "lanceCharge"], ["assassin", "assassinate"], ["sage", "timeSlow"], ["archmage", "timeSlow"], ["scholar", "enchant"], ["alchemist", "poisonSplash"], ["duelist", "fleche"], ["mercenary", "bulletShower"], ["warden", "wardenHindrance"], ["mageblade", "spellStrike"], ["spellblade", "spellStrike"], ["skald", "warChant"]]
+        const signatures: [string, string][] = [["elementalist", "fireball"], ["archmage", "fireball"], ["cleric", "divineHealing"], ["saint", "divineHealing"], ["berserker", "whirlwind"], ["ravager", "whirlwind"], ["sharpshooter", "headShot"], ["marksman", "headShot"], ["guard", "taunt"], ["shieldbearer", "taunt"], ["bard", "inspireChord"], ["healer", "healingTouch"], ["brawler", "uppercut"], ["exorcist", "banish"], ["knight", "lanceCharge"], ["assassin", "assassinate"], ["sage", "timeSlow"], ["archmage", "timeSlow"], ["scholar", "enchant"], ["alchemist", "poisonSplash"], ["duelist", "fleche"], ["mercenary", "bulletShower"], ["warden", "wardenHindrance"], ["mageblade", "spellStrike"], ["spellblade", "spellStrike"], ["skald", "warChant"], ["paladin", "consecrate"], ["warlord", "battleOrder"], ["juggernaut", "groundSlam"], ["ranger", "multiShot"], ["inquisitor", "judgment"], ["gladiator", "netThrow"], ["beastmaster", "terrify"], ["spellblade", "arcaneBurst"], ["runesmith", "forgeRune"]]
         for (const [classKey, name] of signatures)
             expect(awakened(classKey, name).info?.awakening).toBeTruthy()
         expect(awakened("lumberjack", "heavyChop").info?.awakening).toBeUndefined()
@@ -220,6 +220,83 @@ describe("awakened signature skills", () => {
         const { game } = setup([[0, 0, skald], [2, 2, ally], [2, 4, near]])
         awakened("skald", "warChant").action(game, ally, skald)
         expect(near.hasEffect("willpowerUp")).toBe(true)
+    })
+
+    it("consecrate also heals the allies inside", () => {
+        const paladin = piece(true), ally = piece(true)
+        const { game } = setup([[2, 2, paladin], [2, 3, ally]])
+        ally.healt -= 5
+        const before = ally.healt
+        awakened("paladin", "consecrate").action(game, undefined, paladin)
+        expect(ally.healt).toBe(before + consecrateHealing)
+    })
+
+    it("battle order also reaches the allies next to the target", () => {
+        const warlord = piece(true), ally = piece(true), next = piece(true)
+        const { game } = setup([[0, 0, warlord], [2, 2, ally], [3, 2, next]])
+        awakened("warlord", "battleOrder").action(game, ally, warlord)
+        expect(next.hasEffect("damageUp")).toBe(true)
+    })
+
+    it("ground slam always stuns and pushes the enemies hit", () => {
+        const juggernaut = piece(true), enemy = piece(false)
+        const { game } = setup([[2, 2, juggernaut], [3, 2, enemy]])
+        Object.assign(game.gameLogic.grid, { gridsize: 6, seeThrough: new Set() })
+        awakened("juggernaut", "groundSlam").action(game, undefined, juggernaut)
+        expect(enemy.hasEffect("stun")).toBe(true)
+        const pos = game.gameLogic.grid.getPosition(enemy)!
+        expect(pos.x === 4 && pos.y === 2).toBe(true)
+    })
+
+    it("multi shot also slows the enemies hit", () => {
+        const ranger = piece(true), enemy = piece(false)
+        const { game } = setup([[0, 0, ranger], [3, 3, enemy]])
+        awakened("ranger", "multiShot").action(game, enemy, ranger)
+        expect(enemy.hasEffect("slow")).toBe(true)
+    })
+
+    it("judgment is always critical against an enemy under a harmful effect", () => {
+        const inquisitor = piece(true), enemy = piece(false)
+        const { game } = setup([[0, 0, inquisitor], [2, 0, enemy]])
+        enemy.maxHealt = 100
+        enemy.healt = 100
+        const judgment = awakened("inquisitor", "judgment")
+        judgment.action(game, enemy, inquisitor)
+        const normal = 100 - enemy.healt
+        enemy.healt = 100
+        enemy.addEffect({ kind: "slow", amount: 1, turns: 2 }, true)
+        judgment.action(game, enemy, inquisitor)
+        expect(100 - enemy.healt - normal).toBe(3 + (judgment.bonusDamage ?? 0))
+    })
+
+    it("net throw also pulls the target next to the gladiator", () => {
+        const gladiator = piece(true), enemy = piece(false)
+        const { game } = setup([[0, 2, gladiator], [3, 2, enemy]])
+        Object.assign(game.gameLogic.grid, { gridsize: 6, seeThrough: new Set() })
+        awakened("gladiator", "netThrow").action(game, enemy, gladiator)
+        const pos = game.gameLogic.grid.getPosition(enemy)!
+        expect(pos.x === 1 && pos.y === 2).toBe(true)
+    })
+
+    it("terrify also reaches the enemies next to the target", () => {
+        const beastmaster = piece(true), enemy = piece(false), next = piece(false)
+        const { game } = setup([[0, 0, beastmaster], [2, 2, enemy], [2, 3, next]])
+        awakened("beastmaster", "terrify").action(game, enemy, beastmaster)
+        expect(next.hasEffect("willpowerDown")).toBe(true)
+    })
+
+    it("arcane burst also roots the enemies hit", () => {
+        const spellblade = piece(true), enemy = piece(false)
+        const { game } = setup([[0, 0, spellblade], [2, 0, enemy]])
+        awakened("spellblade", "arcaneBurst").action(game, enemy, spellblade)
+        expect(enemy.hasEffect("root")).toBe(true)
+    })
+
+    it("forge rune lasts until the end of the combat", () => {
+        const runesmith = piece(true), ally = piece(true)
+        const { game } = setup([[0, 0, runesmith], [1, 0, ally]])
+        awakened("runesmith", "forgeRune").action(game, ally, runesmith)
+        expect(ally.effects.find(effect => effect.kind === "damageUp")?.turns).toBe(lastingTurns)
     })
 })
 

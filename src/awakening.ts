@@ -2,6 +2,7 @@ import { Action, applyEffect, effect } from "./action"
 import { areaCells, piecesInArea } from "./area"
 import type { Game } from "./game"
 import type { Piece, SkillRecord } from "./piece"
+import { harmfulEffects } from "./effect"
 import { Vector2 } from "three"
 import { forceMove } from "./movement"
 
@@ -16,6 +17,8 @@ export const secondWindTurns = 2
 export const knockoutTurns = 2
 export const hindranceTurns = 2
 export const pullRadius = 2
+export const consecrateHealing = 2
+export const lastingTurns = 99
 
 export interface AwakeningCondition {
     kills?: number
@@ -63,6 +66,13 @@ function alliesAround(game: Game, center: Vector2, size: number, player: boolean
 function enemiesAround(game: Game, center: Vector2, player: boolean) {
     const grid = game?.gameLogic?.grid
     return grid ? piecesInArea(grid, areaCells({ kind: "radius", size: 1 }, center, center)).filter(piece => piece.player !== player && piece.healt > 0) : []
+}
+
+function enemiesHit(game: Game, action: Action, user: Piece, target?: Piece, cell?: Vector2) {
+    const grid = game?.gameLogic?.grid
+    const from = grid?.getPosition(user)
+    const center = targetCell(game, target, user, cell)
+    return grid && from && center && action.area ? piecesInArea(grid, areaCells(action.area, from, center)).filter(piece => piece.player !== user.player && piece.healt > 0) : []
 }
 
 function awakened(action: Action, text: string, extra: Partial<Action> = {}): Action {
@@ -188,17 +198,23 @@ export const stasis: Awakening = action => awakened(action, "Also stuns the enem
     },
 })
 
-export const spreadingPoison: Awakening = action => awakened(action, "The poison also reaches the enemies next to the target", {
-    action(game, target, user, cell) {
-        action.action.call(this, game, target, user, cell)
-        const center = targetCell(game, target)
-        if (!user || !center)
-            return
-        for (const enemy of enemiesAround(game, center, user.player))
-            if (enemy !== target)
-                applyEffect(enemy, user, action.info?.effect)
-    },
-})
+function reachEnemies(text: string): Awakening {
+    return action => awakened(action, text, {
+        action(game, target, user, cell) {
+            action.action.call(this, game, target, user, cell)
+            const center = targetCell(game, target)
+            if (!user || !center)
+                return
+            for (const enemy of enemiesAround(game, center, user.player))
+                if (enemy !== target)
+                    applyEffect(enemy, user, action.info?.effect)
+        },
+    })
+}
+
+export const spreadingPoison: Awakening = reachEnemies("The poison also reaches the enemies next to the target")
+export const spreadingFear: Awakening = reachEnemies("Also reaches the enemies next to the target")
+export const sharedOrders: Awakening = reachAllies(1)
 
 export const flecheRiposte: Awakening = action => awakened(action, "After the lunge, this hero keeps riposte for 1 turn", {
     action(game, target, user, cell) {
@@ -228,5 +244,78 @@ export const arcaneTether: Awakening = action => awakened(action, "Also pulls th
         const enemies = piecesInArea(grid, areaCells({ kind: "radius", size: pullRadius }, from, from)).filter(piece => piece.player !== user.player && piece.healt > 0 && piece !== target && !piece.hasEffect("immune"))
         for (const enemy of enemies)
             forceMove(grid, "pull", user, enemy)
+    },
+})
+
+export const blessedGround: Awakening = action => awakened(action, "Also heals the allies inside for " + consecrateHealing + " HP when cast", {
+    action(game, target, user, cell) {
+        action.action.call(this, game, target, user, cell)
+        const center = targetCell(game, target, user, cell)
+        const grid = game?.gameLogic?.grid
+        if (!user || !center || !grid || !action.area)
+            return
+        for (const ally of piecesInArea(grid, areaCells(action.area, center, center)))
+            if (ally.player === user.player && ally.healt > 0)
+                ally.heal(consecrateHealing, user)
+    },
+})
+
+export const quake: Awakening = action => awakened(action, "Always stuns for 1 turn and pushes the enemies hit 1 cell away", {
+    action(game, target, user, cell) {
+        const hit = user ? enemiesHit(game, action, user, target, cell) : []
+        action.action.call(this, game, target, user, cell)
+        const grid = game?.gameLogic?.grid
+        if (!user || !grid)
+            return
+        for (const enemy of hit.filter(enemy => enemy.healt > 0)) {
+            applyEffect(enemy, user, effect("stun", 1))
+            if (!enemy.hasEffect("immune"))
+                forceMove(grid, "push", user, enemy)
+        }
+    },
+})
+
+export const pinningVolley: Awakening = action => awakened(action, "Also slows the enemies hit for 1 turn", {
+    action(game, target, user, cell) {
+        const hit = user ? enemiesHit(game, action, user, target, cell) : []
+        action.action.call(this, game, target, user, cell)
+        if (user)
+            for (const enemy of hit)
+                applyEffect(enemy, user, effect("slow", 1, 1))
+    },
+})
+
+export const verdict: Awakening = action => awakened(action, "Always a critical hit against an enemy under a harmful effect", {
+    action(game, target, user, cell) {
+        const weakened = !!target && target.effects.some(other => harmfulEffects.includes(other.kind))
+        action.action.call(weakened ? { ...this, bonusCrit: 1 } : this, game, target, user, cell)
+    },
+})
+
+export const dragnet: Awakening = action => awakened(action, "Also pulls the target next to this hero", {
+    action(game, target, user, cell) {
+        action.action.call(this, game, target, user, cell)
+        const grid = game?.gameLogic?.grid
+        if (target && user && grid && target.healt > 0 && !target.hasEffect("immune"))
+            forceMove(grid, "pull", user, target)
+    },
+})
+
+export const arcaneSnare: Awakening = action => awakened(action, "Also roots the enemies hit for 1 turn", {
+    action(game, target, user, cell) {
+        const hit = user ? enemiesHit(game, action, user, target, cell) : []
+        action.action.call(this, game, target, user, cell)
+        if (user)
+            for (const enemy of hit)
+                applyEffect(enemy, user, effect("root", 1))
+    },
+})
+
+export const lastingRune: Awakening = action => awakened(action, "The bonus lasts until the end of the combat", {
+    action(game, target, user, cell) {
+        action.action.call(this, game, target, user, cell)
+        const rune = target?.effects.find(other => other.kind === "damageUp")
+        if (rune)
+            rune.turns = lastingTurns
     },
 })
