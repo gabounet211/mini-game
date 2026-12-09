@@ -3,6 +3,7 @@ import { areaCells, piecesInArea } from "./area"
 import type { Game } from "./game"
 import type { Piece, SkillRecord } from "./piece"
 import { Vector2 } from "three"
+import { forceMove } from "./movement"
 
 export type Awakening = (action: Action) => Action
 
@@ -13,6 +14,8 @@ export const chorusRadius = 2
 export const secondWindResistance = 1
 export const secondWindTurns = 2
 export const knockoutTurns = 2
+export const hindranceTurns = 2
+export const pullRadius = 2
 
 export interface AwakeningCondition {
     kills?: number
@@ -110,17 +113,22 @@ export const ironProvocation: Awakening = action => awakened(action, "This hero 
     },
 })
 
-export const chorus: Awakening = action => awakened(action, "Also reaches every ally within " + chorusRadius + " cells of the target", {
-    action(game, target, user, cell) {
-        action.action.call(this, game, target, user, cell)
-        const center = targetCell(game, target)
-        if (!target || !user || !center)
-            return
-        for (const ally of alliesAround(game, center, chorusRadius, user.player))
-            if (ally !== target)
-                applyEffect(ally, user, action.info?.effect)
-    },
-})
+function reachAllies(radius: number): Awakening {
+    return action => awakened(action, radius === 1 ? "Also reaches the allies next to the target" : "Also reaches every ally within " + radius + " cells of the target", {
+        action(game, target, user, cell) {
+            action.action.call(this, game, target, user, cell)
+            const center = targetCell(game, target)
+            if (!target || !user || !center)
+                return
+            for (const ally of alliesAround(game, center, radius, user.player))
+                if (ally !== target)
+                    applyEffect(ally, user, action.info?.effect)
+        },
+    })
+}
+
+export const chorus: Awakening = reachAllies(chorusRadius)
+export const sharedEnchant: Awakening = reachAllies(1)
 
 export const secondWind: Awakening = action => awakened(action, "Also gives the ally resistance +" + secondWindResistance + " for " + secondWindTurns + " turns", {
     action(game, target, user, cell) {
@@ -177,5 +185,48 @@ export const stasis: Awakening = action => awakened(action, "Also stuns the enem
         const enemy = center && grid ? piecesInArea(grid, [center])[0] : undefined
         if (enemy && user && enemy.player !== user.player)
             applyEffect(enemy, user, effect("stun", 1))
+    },
+})
+
+export const spreadingPoison: Awakening = action => awakened(action, "The poison also reaches the enemies next to the target", {
+    action(game, target, user, cell) {
+        action.action.call(this, game, target, user, cell)
+        const center = targetCell(game, target)
+        if (!user || !center)
+            return
+        for (const enemy of enemiesAround(game, center, user.player))
+            if (enemy !== target)
+                applyEffect(enemy, user, action.info?.effect)
+    },
+})
+
+export const flecheRiposte: Awakening = action => awakened(action, "After the lunge, this hero keeps riposte for 1 turn", {
+    action(game, target, user, cell) {
+        action.action.call(this, game, target, user, cell)
+        if (user && user.healt > 0)
+            applyEffect(user, user, effect("riposte", 1))
+    },
+})
+
+export const disciplinedFire: Awakening = action => awakened(action, "No longer hits allies", { friendlyFire: false })
+
+export const lastingHindrance: Awakening = action => awakened(action, "Roots for " + hindranceTurns + " turns", {
+    action(game, target, user, cell) {
+        action.action.call(this, game, target, user, cell)
+        if (target && user)
+            applyEffect(target, user, effect("root", hindranceTurns))
+    },
+})
+
+export const arcaneTether: Awakening = action => awakened(action, "Also pulls the enemies within " + pullRadius + " cells next to this hero", {
+    action(game, target, user, cell) {
+        action.action.call(this, game, target, user, cell)
+        const grid = game?.gameLogic?.grid
+        const from = user && grid?.getPosition(user)
+        if (!user || !grid || !from || user.healt <= 0)
+            return
+        const enemies = piecesInArea(grid, areaCells({ kind: "radius", size: pullRadius }, from, from)).filter(piece => piece.player !== user.player && piece.healt > 0 && piece !== target && !piece.hasEffect("immune"))
+        for (const enemy of enemies)
+            forceMove(grid, "pull", user, enemy)
     },
 })

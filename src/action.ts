@@ -294,7 +294,7 @@ export function areaAction(name: string, cost: number, range: number, costs: Act
             if (!from || !center)
                 return
             for (const piece of piecesInArea(grid, areaCells(spec.shape, from, center))) {
-                if (piece === user || (!spec.friendlyFire && piece.player === user.player))
+                if (piece === user || (!this.friendlyFire && piece.player === user.player))
                     continue
                 if (spec.damage === "physical")
                     dealDamage(game, piece, rollDamage(physicalDamage(game, user), user, this), "physical", user)
