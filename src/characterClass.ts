@@ -3,7 +3,7 @@ import { Rarity, Stats, StatWeights } from "./stats"
 import { maxSkillRank, upgradeSkillsForClass } from "./skill"
 import { Character } from "./character"
 import { getItem, type WeaponAttack, type WeaponType } from "./items"
-import { bloodWhirl, burningGround, chorus, execution, exorcism, ironProvocation, knockout, lanceShock, sanctuary, secondWind, stasis, sureShot, withAwakening } from "./awakening"
+import { arcaneTether, bloodWhirl, burningGround, chorus, disciplinedFire, execution, exorcism, flecheRiposte, ironProvocation, knockout, lanceShock, lastingHindrance, sanctuary, secondWind, sharedEnchant, spreadingPoison, stasis, sureShot, withAwakening } from "./awakening"
 
 export interface CharacterClass {
     name: string,
@@ -148,7 +148,7 @@ export const characterClasses: Record<string, CharacterClass> = {
     scholar: { name: "Scholar", tier: 3, starting: true, actions: [
         physicalAttack("bookSmack", 1, 1),
         byRank(rank => magicalAttack("arcaneSpark", 2, rank === 3 ? 4 : 3, { spell: true, bonusDamage: rank > 1 ? 1 : 0 })),
-        byRank(rank => statusAction("enchant", 3, 3, { spell: true }, "ally", effect("damageUp", rank === 3 ? 3 : 2, rank === 1 ? 1 : 2))),
+        withAwakening(byRank(rank => statusAction("enchant", 3, 3, { spell: true }, "ally", effect("damageUp", rank === 3 ? 3 : 2, rank === 1 ? 1 : 2))), sharedEnchant, { uses: 4 }),
         byRank(rank => areaAction("slow", 2, 4, { spell: true }, { shape: { kind: "radius", size: 2 }, effect: effect("slow", rank === 3 ? 2 : 1, rank === 1 ? 1 : 2) })),
         byRank(rank => statusAction("arcaneBarrier", 2, 3, { spell: true, cooldown: 2 }, "ally", effect("resistanceUp", rank === 1 ? 1 : 2, rank === 3 ? 3 : 2))),
     ], statWeights: { knowledge: 3, intelligence: 2 }, minimums: { knowledge: 6, intelligence: 5 } },
@@ -167,7 +167,7 @@ export const characterClasses: Record<string, CharacterClass> = {
     mercenary: { name: "Mercenary", tier: 3, actions: [
         physicalAttack("bladeStrike", 1, 1),
         byRank(rank => physicalAttack("gunShot", 2, rank === 3 ? 4 : 3, { bonusDamage: rank > 1 ? 1 : 0 })),
-        byRank(rank => areaAction("bulletShower", 3, 3, { cooldown: rank === 3 ? 1 : 2, bonusDamage: rank > 1 ? 1 : 0 }, { shape: { kind: "square", size: 2 }, damage: "physical", friendlyFire: true })),
+        withAwakening(byRank(rank => areaAction("bulletShower", 3, 3, { cooldown: rank === 3 ? 1 : 2, bonusDamage: rank > 1 ? 1 : 0 }, { shape: { kind: "square", size: 2 }, damage: "physical", friendlyFire: true })), disciplinedFire, { affected: 3 }),
         byRank(rank => physicalAttack("cripplingShot", 2, 3, { cooldown: rank === 3 ? 1 : 2 }, effect("slow", 1, rank === 1 ? 1 : 2))),
         byRank(rank => areaAction("bladeFlurry", 3, 1, { cooldown: rank === 3 ? 1 : 2, bonusDamage: rank > 1 ? 1 : 0 }, { shape: { kind: "sweep" }, damage: "physical" })),
     ], statWeights: {}, minimums: { strength: 7, dexterity: 5, constitution: 4 } },
@@ -181,7 +181,7 @@ export const characterClasses: Record<string, CharacterClass> = {
     warden: { name: "Warden", tier: 3, actions: [
         physicalAttack("wardenStrike", 1, 1),
         byRank(rank => groundZoneAction("wardenSlow", 2, { spell: true, cooldown: 3 }, rank === 1 ? 2 : 3, rank === 3 ? 3 : 2, { kind: "slow", amount: 1, turns: 1 })),
-        byRank(rank => statusAction("wardenHindrance", 2, rank === 1 ? 1 : 2, { spell: true, cooldown: rank === 3 ? 1 : 2 }, "enemy", effect("root", 1))),
+        withAwakening(byRank(rank => statusAction("wardenHindrance", 2, rank === 1 ? 1 : 2, { spell: true, cooldown: rank === 3 ? 1 : 2 }, "enemy", effect("root", 1))), lastingHindrance, { uses: 4 }),
         byRank(rank => moveAction("wardenPush", 2, 1, { spell: true, cooldown: rank === 3 ? 1 : 2 }, { kind: "push", cells: rank === 1 ? 1 : 2 })),
         byRank(rank => groundZoneAction("sealingRune", 3, { spell: true, cooldown: 3 }, rank === 3 ? 2 : 1, rank === 1 ? 1 : 2, { kind: "root", amount: 0, turns: 1 }, 3)),
     ], statWeights: {}, minimums: { constitution: 7, resistance: 5, perception: 4 } },
@@ -196,12 +196,12 @@ export const characterClasses: Record<string, CharacterClass> = {
         physicalAttack("flaskThrow", 1, 3),
         byRank(rank => magicalAttack("acidSplash", 2, 3, { spell: true, cooldown: rank === 3 ? 1 : 2, bonusDamage: rank > 1 ? 1 : 0 })),
         byRank(rank => magicalAttack("burningSplash", 2, 3, { spell: true, cooldown: 3, bonusDamage: rank > 1 ? 1 : 0 }, effect("burn", rank === 3 ? 3 : 2))),
-        byRank(rank => magicalAttack("poisonSplash", 2, 3, { spell: true, cooldown: 2, bonusDamage: rank > 1 ? 1 : 0 }, effect("poison", rank === 3 ? 3 : 2))),
+        withAwakening(byRank(rank => magicalAttack("poisonSplash", 2, 3, { spell: true, cooldown: 2, bonusDamage: rank > 1 ? 1 : 0 }, effect("poison", rank === 3 ? 3 : 2))), spreadingPoison, { uses: 5 }),
         byRank(rank => healing("healingDraught", 2, rank === 1 ? 2 : 3, { spell: true, cooldown: rank === 3 ? 1 : 2 })),
     ], statWeights: {}, minimums: { knowledge: 7, dexterity: 5, intelligence: 4 } },
     mageblade: { name: "Mageblade", tier: 3, actions: [
         physicalAttack("arcaneSlash", 1, 1),
-        hybridAttack("spellStrike", 2, 1, { spell: true }),
+        withAwakening(hybridAttack("spellStrike", 2, 1, { spell: true }), arcaneTether, { kills: 3 }),
         byRank(rank => moveAction("windPull", 2, rank === 1 ? 3 : 4, { spell: true, cooldown: rank === 3 ? 2 : 3 }, { kind: "pull", line: true })),
         byRank(rank => moveAction("windDash", 2, rank === 1 ? 3 : 4, { spell: true, cooldown: rank === 3 ? 2 : 3 }, { kind: "dash" })),
         byRank(rank => statusAction("arcaneGuard", 2, 0, { spell: true, cooldown: rank === 3 ? 1 : 2 }, "self", effect("resistanceUp", 1, rank === 1 ? 2 : 3))),
@@ -211,7 +211,7 @@ export const characterClasses: Record<string, CharacterClass> = {
         byRank(rank => statusAction("riposte", 2, 0, { cooldown: rank === 3 ? 1 : 2 }, "self", effect("riposte", rank === 1 ? 1 : 2))),
         areaAction("rapierSweep", 3, 1, {}, { shape: { kind: "sweep" }, damage: "physical" }),
         byRank(rank => statusAction("rapierCounter", 2, 0, { cooldown: rank === 3 ? 1 : 2 }, "self", effect("immune", rank === 1 ? 1 : 2))),
-        byRank(rank => moveAction("fleche", 2, rank === 1 ? 3 : 4, { cooldown: rank === 3 ? 1 : 2 }, { kind: "dash", line: true, damage: true })),
+        withAwakening(byRank(rank => moveAction("fleche", 2, rank === 1 ? 3 : 4, { cooldown: rank === 3 ? 1 : 2 }, { kind: "dash", line: true, damage: true })), flecheRiposte, { kills: 2 }),
     ], statWeights: {}, minimums: { dexterity: 7, strength: 5, perception: 4 } },
     sharpshooter: { name: "Sharpshooter", tier: 3, actions: [
         physicalAttack("piercingShot", 1, 5),
@@ -223,7 +223,7 @@ export const characterClasses: Record<string, CharacterClass> = {
 
     skald: { name: "Skald", tier: 3, actions: [
         physicalAttack("axeStrike", 1, 1),
-        byRank(rank => willpowerBoost("warChant", 2, rank === 1 ? 2 : 3, { spell: true, cooldown: rank === 3 ? 1 : 2 })),
+        withAwakening(byRank(rank => willpowerBoost("warChant", 2, rank === 1 ? 2 : 3, { spell: true, cooldown: rank === 3 ? 1 : 2 })), chorus, { uses: 5 }),
         byRank(rank => willpowerDrain("dissonantChant", 2, rank === 1 ? 2 : 3, { spell: true }, rank === 3 ? 3 : 2)),
         byRank(rank => physicalAttack("axeThrow", 2, rank === 1 ? 3 : 4, { cooldown: rank === 3 ? 0 : 1, bonusDamage: 1 })),
     ], statWeights: {}, evolvesFrom: "bard", inspiresAllies: true },
@@ -310,7 +310,7 @@ export const characterClasses: Record<string, CharacterClass> = {
     ], statWeights: {}, minimums: { knowledge: 9, strength: 6, intelligence: 6 } },
     spellblade: { name: "Spellblade", tier: 4, actions: [
         physicalAttack("spellSlash", 1, 2),
-        hybridAttack("spellStrike", 2, 1, { spell: true, bonusDamage: 1 }),
+        withAwakening(hybridAttack("spellStrike", 2, 1, { spell: true, bonusDamage: 1 }), arcaneTether, { kills: 3 }),
         byRank(rank => areaAction("arcaneBurst", 3, 2, { spell: true, cooldown: rank === 3 ? 1 : 2, bonusDamage: rank > 1 ? 1 : 0 }, { shape: { kind: "radius", size: 1 }, damage: "magic" })),
         byRank(rank => moveAction("blinkStrike", 2, rank === 1 ? 4 : 5, { spell: true, cooldown: rank === 3 ? 1 : 2 }, { kind: "dash", damage: true })),
         byRank(rank => moveAction("windPull", 2, rank === 1 ? 4 : 5, { spell: true, cooldown: rank === 3 ? 1 : 2 }, { kind: "pull", line: true })),

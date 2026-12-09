@@ -7,7 +7,7 @@ import { characterClasses } from "./characterClass"
 import { Action, critRoll } from "./action"
 import { Game } from "./game"
 import { awakenedAction } from "./skill"
-import { burningGroundTurns, conditionMet, conditionText, knockoutTurns, secondWindResistance, tauntResistance } from "./awakening"
+import { burningGroundTurns, conditionMet, conditionText, hindranceTurns, knockoutTurns, secondWindResistance, tauntResistance } from "./awakening"
 
 function piece(player: boolean) {
     const config: PieceConfig = { obj: new Object3D(), name: "test", offset: 0, rarity: "common", actions: [] }
@@ -42,7 +42,7 @@ beforeEach(() => {
 
 describe("awakened signature skills", () => {
     it("gives an awakened version to the signature skills of their classes", () => {
-        const signatures: [string, string][] = [["elementalist", "fireball"], ["archmage", "fireball"], ["cleric", "divineHealing"], ["saint", "divineHealing"], ["berserker", "whirlwind"], ["ravager", "whirlwind"], ["sharpshooter", "headShot"], ["marksman", "headShot"], ["guard", "taunt"], ["shieldbearer", "taunt"], ["bard", "inspireChord"], ["healer", "healingTouch"], ["brawler", "uppercut"], ["exorcist", "banish"], ["knight", "lanceCharge"], ["assassin", "assassinate"], ["sage", "timeSlow"], ["archmage", "timeSlow"]]
+        const signatures: [string, string][] = [["elementalist", "fireball"], ["archmage", "fireball"], ["cleric", "divineHealing"], ["saint", "divineHealing"], ["berserker", "whirlwind"], ["ravager", "whirlwind"], ["sharpshooter", "headShot"], ["marksman", "headShot"], ["guard", "taunt"], ["shieldbearer", "taunt"], ["bard", "inspireChord"], ["healer", "healingTouch"], ["brawler", "uppercut"], ["exorcist", "banish"], ["knight", "lanceCharge"], ["assassin", "assassinate"], ["sage", "timeSlow"], ["archmage", "timeSlow"], ["scholar", "enchant"], ["alchemist", "poisonSplash"], ["duelist", "fleche"], ["mercenary", "bulletShower"], ["warden", "wardenHindrance"], ["mageblade", "spellStrike"], ["spellblade", "spellStrike"], ["skald", "warChant"]]
         for (const [classKey, name] of signatures)
             expect(awakened(classKey, name).info?.awakening).toBeTruthy()
         expect(awakened("lumberjack", "heavyChop").info?.awakening).toBeUndefined()
@@ -163,6 +163,63 @@ describe("awakened signature skills", () => {
         expect(enemy.hasEffect("stun")).toBe(true)
         expect(near.hasEffect("stun")).toBe(false)
         expect(near.hasEffect("slow")).toBe(true)
+    })
+
+    it("enchant also reaches the allies next to the target", () => {
+        const scholar = piece(true), ally = piece(true), next = piece(true), far = piece(true)
+        const { game } = setup([[0, 0, scholar], [2, 2, ally], [2, 3, next], [5, 5, far]])
+        awakened("scholar", "enchant").action(game, ally, scholar)
+        expect(ally.hasEffect("damageUp")).toBe(true)
+        expect(next.hasEffect("damageUp")).toBe(true)
+        expect(far.hasEffect("damageUp")).toBe(false)
+    })
+
+    it("poison splash also poisons the enemies next to the target", () => {
+        const alchemist = piece(true), enemy = piece(false), next = piece(false), far = piece(false)
+        const { game } = setup([[0, 0, alchemist], [2, 2, enemy], [3, 2, next], [5, 5, far]])
+        awakened("alchemist", "poisonSplash").action(game, enemy, alchemist)
+        expect(next.hasEffect("poison")).toBe(true)
+        expect(far.hasEffect("poison")).toBe(false)
+    })
+
+    it("fleche leaves the duelist with riposte", () => {
+        const duelist = piece(true), enemy = piece(false)
+        const { game } = setup([[0, 2, duelist], [3, 2, enemy]])
+        Object.assign(game.gameLogic.grid, { gridsize: 6, seeThrough: new Set() })
+        awakened("duelist", "fleche").action(game, enemy, duelist)
+        expect(duelist.hasEffect("riposte")).toBe(true)
+    })
+
+    it("bullet shower no longer hits allies", () => {
+        const mercenary = piece(true), ally = piece(true), enemy = piece(false)
+        const { game } = setup([[0, 0, mercenary], [3, 3, enemy], [3, 4, ally]])
+        const before = ally.healt
+        awakened("mercenary", "bulletShower").action(game, enemy, mercenary)
+        expect(ally.healt).toBe(before)
+        expect(enemy.healt).toBeLessThan(before)
+    })
+
+    it("warden hindrance roots for two turns", () => {
+        const warden = piece(true), enemy = piece(false)
+        const { game } = setup([[0, 0, warden], [1, 0, enemy]])
+        awakened("warden", "wardenHindrance").action(game, enemy, warden)
+        expect(enemy.effects.find(effect => effect.kind === "root")?.turns).toBe(hindranceTurns)
+    })
+
+    it("spell strike pulls the enemies within 2 cells next to the mageblade", () => {
+        const mageblade = piece(true), enemy = piece(false), near = piece(false)
+        const { game } = setup([[2, 2, mageblade], [3, 2, enemy], [2, 4, near]])
+        Object.assign(game.gameLogic.grid, { gridsize: 6, seeThrough: new Set() })
+        awakened("mageblade", "spellStrike").action(game, enemy, mageblade)
+        const pos = game.gameLogic.grid.getPosition(near)!
+        expect(pos.x === 2 && pos.y === 3).toBe(true)
+    })
+
+    it("war chant reaches every ally within 2 cells of the target", () => {
+        const skald = piece(true), ally = piece(true), near = piece(true)
+        const { game } = setup([[0, 0, skald], [2, 2, ally], [2, 4, near]])
+        awakened("skald", "warChant").action(game, ally, skald)
+        expect(near.hasEffect("willpowerUp")).toBe(true)
     })
 })
 
