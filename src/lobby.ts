@@ -5,7 +5,7 @@ import { levels } from "./gltf"
 import { deriveAttributes, Rarity, statNames, Stats } from "./stats"
 import { addExperience, experienceToNextLevel, isDeadly, sacrificeExperience, sacrificeValue, summonRewardChance, transferExperience } from "./rewards"
 import { equipmentBonuses, equippedStats, getItem, itemName, itemSlots, ItemSlot, parseItemKey, runeBonus, runeName } from "./items"
-import { SaveData, writeSave } from "./save"
+import { FallenHero, SaveData, writeSave } from "./save"
 import { describeAction } from "./action"
 import { allEnemiesDefeated, allHeroesDefeated, objectiveText } from "./endCondition"
 import { assignHarvest, harvestAmount, isHarvesting, materials, Resource, resourceNames, resources, specialistResources } from "./base"
@@ -17,6 +17,7 @@ import { conditionText } from "./awakening"
 import { bondDamage, bondKey, bondLevel, bondLevelBetween, bondThresholds, sameNation } from "./bond"
 import { nationNames } from "./nation"
 import { brewDrug, drugInfo, drugs, drugStock } from "./drug"
+import { isMemoryUnlocked, memoryTexts, memoryUnlocks, memoryUnlockText, unlockedMemoryCount } from "./memory"
 
 export type Building = "warHall" | "trainingGrounds" | "shrine" | "storehouse" | "fields" | "library" | "forge" | "summoning" | "dwarvenForge"
 
@@ -71,6 +72,8 @@ export class Lobby {
     private lastSummon: Character | undefined
     private itemFilter: ItemSlot | "classItem" | "all" = "all"
     private building: Building = "warHall"
+    private shrineView: "combination" | "memories" = "combination"
+    private rememberedHero: Character | FallenHero | undefined
 
     constructor(private save: SaveData, private onStart: (team: Character[], levelKey: string, reserve?: Character) => void, private onBack: () => void) {
         const unlocked = levels.keys().slice(0, save.unlockedLevels)
@@ -482,6 +485,105 @@ export class Lobby {
     }
 
     private renderShrine() {
+        const tabs = document.createElement('div')
+        tabs.className = 'lobbyTabs'
+        for (const [view, label] of [["combination", "Combination"], ["memories", "Memories"]] as const) {
+            const button = document.createElement('button')
+            button.textContent = label
+            button.classList.toggle('activeTab', view === this.shrineView)
+            button.addEventListener('click', () => {
+                this.shrineView = view
+                this.confirmingTransfer = false
+                this.render()
+            })
+            tabs.append(button)
+        }
+        return [tabs, ...(this.shrineView === "memories" ? this.renderMemories() : this.renderCombination())]
+    }
+
+    private renderMemories() {
+        const remembered = this.rememberedHero && (this.save.roster.includes(this.rememberedHero as Character) || this.save.memorial.includes(this.rememberedHero as FallenHero)) ? this.rememberedHero : undefined
+        const list = document.createElement('div')
+        list.className = 'sideColumn'
+        const pick = (label: string, detail: string, hero: Character | FallenHero) => {
+            const button = document.createElement('button')
+            button.className = 'sideHero'
+            button.classList.toggle('selectedMission', hero === remembered)
+            const name = document.createElement('span')
+            name.className = 'missionText'
+            name.textContent = label
+            const count = document.createElement('span')
+            count.className = 'heroDetails'
+            count.textContent = detail
+            button.append(name, count)
+            button.addEventListener('click', () => {
+                this.rememberedHero = hero
+                this.render()
+            })
+            return button
+        }
+        const livingTitle = document.createElement('div')
+        livingTitle.className = 'sheetTitle'
+        livingTitle.textContent = 'Living heroes'
+        const fallenTitle = document.createElement('div')
+        fallenTitle.className = 'sheetTitle'
+        fallenTitle.textContent = 'Fallen heroes'
+        list.append(
+            livingTitle,
+            ...this.save.roster.map(character => pick(this.heroLabel(character), this.memoryCount(character.origin, character.nation, unlockedMemoryCount(character)), character)),
+            fallenTitle,
+            ...this.save.memorial.map(fallen => pick(fallen.name + ' - Level ' + fallen.level, this.memoryCount(fallen.origin, fallen.nation, fallen.memories ?? 0), fallen)),
+        )
+        if (!this.save.memorial.length) {
+            const empty = document.createElement('div')
+            empty.className = 'heroDetails'
+            empty.textContent = 'No hero has fallen yet.'
+            list.append(empty)
+        }
+
+        const page = document.createElement('div')
+        page.className = 'companyColumn'
+        if (!remembered) {
+            const hint = document.createElement('div')
+            hint.className = 'heroDetails'
+            hint.textContent = 'Choose a hero to read what they remember of their life before.'
+            page.append(hint)
+        } else {
+            const fallen = !this.save.roster.includes(remembered as Character)
+            const character = remembered as Character
+            const fallenHero = remembered as FallenHero
+            const title = document.createElement('div')
+            title.className = 'plaqueName'
+            title.textContent = fallen ? fallenHero.name + ' (fallen in ' + fallenHero.levelTitle + ')' : this.heroLabel(character)
+            const texts = memoryTexts(remembered.origin, remembered.nation)
+            const isOpen = (index: number) => fallen ? index < (fallenHero.memories ?? 0) : isMemoryUnlocked(character.level, character.classChanges.length, memoryUnlocks[index])
+            page.append(title)
+            if (!texts.length) {
+                const none = document.createElement('div')
+                none.className = 'heroDetails'
+                none.textContent = fallen && !fallenHero.origin ? 'Their memories were lost with them.' : 'Their memories have not surfaced yet.'
+                page.append(none)
+            }
+            texts.forEach((text, index) => {
+                const entry = document.createElement('p')
+                entry.className = isOpen(index) ? 'memoryText' : 'memoryLocked'
+                entry.textContent = isOpen(index) ? text : fallen ? 'This memory was never recovered.' : memoryUnlockText(memoryUnlocks[index])
+                page.append(entry)
+            })
+        }
+
+        const body = document.createElement('div')
+        body.className = 'warHallBody'
+        body.append(list, page)
+        return [body]
+    }
+
+    private memoryCount(origin: string | undefined, nation: Character["nation"], unlocked: number) {
+        const total = memoryTexts(origin, nation).length
+        return total ? Math.min(unlocked, total) + '/' + total + ' memories' : '-'
+    }
+
+    private renderCombination() {
         const ritual = document.createElement('div')
         ritual.className = 'companyColumn'
         const intro = document.createElement('div')

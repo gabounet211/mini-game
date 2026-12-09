@@ -1400,3 +1400,16 @@ body.targeting canvas{
   color: var(--text);
   text-align: center;
 }
+
+.memoryText{
+  margin: 0;
+  font-style: italic;
+  line-height: 1.5;
+  color: var(--text);
+}
+
+.memoryLocked{
+  margin: 0;
+  font-size: 0.85em;
+  opacity: 0.5;
+}
