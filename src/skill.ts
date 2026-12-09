@@ -2,6 +2,7 @@ import { Action } from "./action"
 import { getItem, ItemPower, sunderMaxStacks, sunderResistance, sunderTurns, venomMaxStacks, venomTurns } from "./items"
 import type { Character } from "./character"
 import { canWield, characterClasses, weaponAttackAction } from "./characterClass"
+import { fusionActions, fusionClass, fusionCost, fusionRank, FusionRecipe, fusionRecipes } from "./fusion"
 
 export interface KnownSkill {
     rank: number
@@ -30,6 +31,8 @@ export function formatSkillName(name: string) {
 }
 
 function classActions(classKey?: string) {
+    if (classKey === fusionClass)
+        return fusionActions
     return classKey ? characterClasses[classKey]?.actions ?? [] : []
 }
 
@@ -224,4 +227,27 @@ export function tryAwakening(character: Character, uses: Record<string, number>)
         return undefined
     character.skills[name].awakened = true
     return name
+}
+
+export function readyFusions(character: Character) {
+    return fusionRecipes.filter(recipe => {
+        const [first, second] = recipe.skills.map(name => character.skills[name])
+        return first && second && !character.skills[recipe.result]
+            && first.rank >= fusionRank && second.rank >= fusionRank
+            && first.from !== second.from && first.from !== fusionClass && second.from !== fusionClass
+    })
+}
+
+export function fuseSkills(character: Character, recipe: FusionRecipe) {
+    if (character.skillPoints < fusionCost || !readyFusions(character).includes(recipe))
+        return false
+    character.skillPoints -= fusionCost
+    for (const name of recipe.skills)
+        delete character.skills[name]
+    character.skills[recipe.result] = newSkill(fusionClass)
+    const slot = character.equippedSkills.findIndex(name => recipe.skills.includes(name))
+    character.equippedSkills = character.equippedSkills.flatMap((name, index) => !recipe.skills.includes(name) ? [name] : index === slot ? [recipe.result] : [])
+    if (slot < 0 && character.equippedSkills.length < skillSlots(character))
+        character.equippedSkills.push(recipe.result)
+    return true
 }
