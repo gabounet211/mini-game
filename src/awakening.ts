@@ -10,6 +10,9 @@ export const burningGroundTurns = 2
 export const sanctuaryShare = 0.5
 export const tauntResistance = 2
 export const chorusRadius = 2
+export const secondWindResistance = 1
+export const secondWindTurns = 2
+export const knockoutTurns = 2
 
 export interface AwakeningCondition {
     kills?: number
@@ -52,6 +55,11 @@ function targetCell(game: Game, target?: Piece, user?: Piece, cell?: Vector2) {
 function alliesAround(game: Game, center: Vector2, size: number, player: boolean) {
     const grid = game?.gameLogic?.grid
     return grid ? piecesInArea(grid, areaCells({ kind: "radius", size }, center, center)).filter(piece => piece.player === player && piece.healt > 0) : []
+}
+
+function enemiesAround(game: Game, center: Vector2, player: boolean) {
+    const grid = game?.gameLogic?.grid
+    return grid ? piecesInArea(grid, areaCells({ kind: "radius", size: 1 }, center, center)).filter(piece => piece.player !== player && piece.healt > 0) : []
 }
 
 function awakened(action: Action, text: string, extra: Partial<Action> = {}): Action {
@@ -111,5 +119,63 @@ export const chorus: Awakening = action => awakened(action, "Also reaches every 
         for (const ally of alliesAround(game, center, chorusRadius, user.player))
             if (ally !== target)
                 applyEffect(ally, user, action.info?.effect)
+    },
+})
+
+export const secondWind: Awakening = action => awakened(action, "Also gives the ally resistance +" + secondWindResistance + " for " + secondWindTurns + " turns", {
+    action(game, target, user, cell) {
+        action.action.call(this, game, target, user, cell)
+        if (target && user)
+            applyEffect(target, user, effect("resistanceUp", secondWindTurns, secondWindResistance))
+    },
+})
+
+export const knockout: Awakening = action => awakened(action, "Stuns for " + knockoutTurns + " turns", {
+    action(game, target, user, cell) {
+        action.action.call(this, game, target, user, cell)
+        if (target && user)
+            applyEffect(target, user, effect("stun", knockoutTurns))
+    },
+})
+
+export const exorcism: Awakening = action => awakened(action, "Removes the helpful effects of the target; an undead defeated by it can never be raised again", {
+    action(game, target, user, cell) {
+        action.action.call(this, game, target, user, cell)
+        if (!target)
+            return
+        if (target.healt > 0)
+            target.dispelEffects()
+        else if (target.config.undead)
+            target.banished = true
+    },
+})
+
+export const lanceShock: Awakening = action => awakened(action, "Also stuns the enemies next to the target for 1 turn", {
+    action(game, target, user, cell) {
+        action.action.call(this, game, target, user, cell)
+        const center = targetCell(game, target)
+        if (!user || !center)
+            return
+        for (const enemy of enemiesAround(game, center, user.player))
+            if (enemy !== target)
+                applyEffect(enemy, user, effect("stun", 1))
+    },
+})
+
+export const execution: Awakening = action => awakened(action, "Always a critical hit against a target at half its HP or less", {
+    action(game, target, user, cell) {
+        const finishing = !!target && target.healt <= target.maxHealt / 2
+        action.action.call(finishing ? { ...this, bonusCrit: 1 } : this, game, target, user, cell)
+    },
+})
+
+export const stasis: Awakening = action => awakened(action, "Also stuns the enemy at the center for 1 turn", {
+    action(game, target, user, cell) {
+        action.action.call(this, game, target, user, cell)
+        const center = targetCell(game, target, undefined, cell)
+        const grid = game?.gameLogic?.grid
+        const enemy = center && grid ? piecesInArea(grid, [center])[0] : undefined
+        if (enemy && user && enemy.player !== user.player)
+            applyEffect(enemy, user, effect("stun", 1))
     },
 })

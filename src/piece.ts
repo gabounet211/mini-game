@@ -80,6 +80,7 @@ export class Piece {
 
     kills = 0
     championKill = false
+    banished = false
     lowestHealt = Infinity
     damageDealt = 0
     healingDone = 0
@@ -246,6 +247,11 @@ export class Piece {
         this.effects.push(crash && !effect.crash ? { ...effect, crash } : effect)
         this.refreshStats()
         return true
+    }
+
+    dispelEffects() {
+        this.effects = this.effects.filter(effect => harmfulEffects.includes(effect.kind))
+        this.refreshStats()
     }
 
     cureEffects() {

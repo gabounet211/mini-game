@@ -7,7 +7,7 @@ import { characterClasses } from "./characterClass"
 import { Action, critRoll } from "./action"
 import { Game } from "./game"
 import { awakenedAction } from "./skill"
-import { burningGroundTurns, conditionMet, conditionText, tauntResistance } from "./awakening"
+import { burningGroundTurns, conditionMet, conditionText, knockoutTurns, secondWindResistance, tauntResistance } from "./awakening"
 
 function piece(player: boolean) {
     const config: PieceConfig = { obj: new Object3D(), name: "test", offset: 0, rarity: "common", actions: [] }
@@ -41,8 +41,8 @@ beforeEach(() => {
 })
 
 describe("awakened signature skills", () => {
-    it("gives an awakened version to the six signature skills of their classes", () => {
-        const signatures: [string, string][] = [["elementalist", "fireball"], ["archmage", "fireball"], ["cleric", "divineHealing"], ["saint", "divineHealing"], ["berserker", "whirlwind"], ["ravager", "whirlwind"], ["sharpshooter", "headShot"], ["marksman", "headShot"], ["guard", "taunt"], ["shieldbearer", "taunt"], ["bard", "inspireChord"]]
+    it("gives an awakened version to the signature skills of their classes", () => {
+        const signatures: [string, string][] = [["elementalist", "fireball"], ["archmage", "fireball"], ["cleric", "divineHealing"], ["saint", "divineHealing"], ["berserker", "whirlwind"], ["ravager", "whirlwind"], ["sharpshooter", "headShot"], ["marksman", "headShot"], ["guard", "taunt"], ["shieldbearer", "taunt"], ["bard", "inspireChord"], ["healer", "healingTouch"], ["brawler", "uppercut"], ["exorcist", "banish"], ["knight", "lanceCharge"], ["assassin", "assassinate"], ["sage", "timeSlow"], ["archmage", "timeSlow"]]
         for (const [classKey, name] of signatures)
             expect(awakened(classKey, name).info?.awakening).toBeTruthy()
         expect(awakened("lumberjack", "heavyChop").info?.awakening).toBeUndefined()
@@ -104,6 +104,66 @@ describe("awakened signature skills", () => {
         expect(far.hasEffect("willpowerUp")).toBe(false)
         expect(enemy.hasEffect("willpowerUp")).toBe(false)
     })
+
+    it("healing touch also gives the ally resistance", () => {
+        const healer = piece(true), ally = piece(true)
+        const { game } = setup([[0, 0, healer], [1, 0, ally]])
+        awakened("healer", "healingTouch").action(game, ally, healer)
+        expect(ally.effectAmount("resistanceUp")).toBe(secondWindResistance)
+    })
+
+    it("uppercut stuns for two turns", () => {
+        const brawler = piece(true), enemy = piece(false)
+        const { game } = setup([[0, 0, brawler], [1, 0, enemy]])
+        awakened("brawler", "uppercut").action(game, enemy, brawler)
+        expect(enemy.effects.find(effect => effect.kind === "stun")?.turns).toBe(knockoutTurns)
+    })
+
+    it("banish removes the helpful effects and banishes a defeated undead", () => {
+        const exorcist = piece(true), enemy = piece(false), undead = piece(false)
+        Object.assign(undead.config, { undead: true })
+        const { game } = setup([[0, 0, exorcist], [2, 0, enemy], [0, 2, undead]])
+        enemy.addEffect({ kind: "resistanceUp", amount: 2, turns: 2 }, false)
+        enemy.addEffect({ kind: "slow", amount: 1, turns: 2 }, true)
+        const banish = awakened("exorcist", "banish")
+        banish.action(game, enemy, exorcist)
+        expect(enemy.hasEffect("resistanceUp")).toBe(false)
+        expect(enemy.hasEffect("slow")).toBe(true)
+        undead.healt = 1
+        banish.action(game, undead, exorcist)
+        expect(undead.banished).toBe(true)
+    })
+
+    it("lance charge also stuns the enemies next to the target", () => {
+        const knight = piece(true), enemy = piece(false), next = piece(false), far = piece(false)
+        const { game } = setup([[0, 2, knight], [4, 2, enemy], [4, 3, next], [4, 5, far]])
+        Object.assign(game.gameLogic.grid, { gridsize: 6, seeThrough: new Set() })
+        awakened("knight", "lanceCharge").action(game, enemy, knight)
+        expect(next.hasEffect("stun")).toBe(true)
+        expect(far.hasEffect("stun")).toBe(false)
+    })
+
+    it("assassinate is always critical against a target at half its HP or less", () => {
+        const assassin = piece(true), enemy = piece(false)
+        const { game } = setup([[0, 0, assassin], [1, 0, enemy]])
+        enemy.maxHealt = 100
+        enemy.healt = 50
+        const assassinate = awakened("assassin", "assassinate")
+        assassinate.action(game, enemy, assassin)
+        expect(50 - enemy.healt).toBe((3 + (assassinate.bonusDamage ?? 0)) * 2)
+        enemy.healt = 100
+        assassinate.action(game, enemy, assassin)
+        expect(100 - enemy.healt).toBe(3 + (assassinate.bonusDamage ?? 0))
+    })
+
+    it("time slow also stuns the enemy at the center", () => {
+        const sage = piece(true), enemy = piece(false), near = piece(false)
+        const { game } = setup([[0, 0, sage], [3, 3, enemy], [3, 4, near]])
+        awakened("sage", "timeSlow").action(game, enemy, sage)
+        expect(enemy.hasEffect("stun")).toBe(true)
+        expect(near.hasEffect("stun")).toBe(false)
+        expect(near.hasEffect("slow")).toBe(true)
+    })
 })
 
 describe("ground slam", () => {
@@ -147,5 +207,6 @@ describe("awakening conditions", () => {
     it("gives each signature skill a condition", () => {
         expect(characterClasses.elementalist.actions.find(action => action.name === "fireball")?.awakenWhen).toEqual({ kills: 5 })
         expect(characterClasses.bard.actions.find(action => action.name === "inspireChord")?.awakenWhen).toEqual({ uses: 5 })
+        expect(characterClasses.healer.actions.find(action => action.name === "healingTouch")?.awakenWhen).toEqual({ healing: 25 })
     })
 })
