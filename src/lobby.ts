@@ -11,7 +11,8 @@ import { allEnemiesDefeated, allHeroesDefeated, objectiveText } from "./endCondi
 import { assignHarvest, harvestAmount, isHarvesting, materials, Resource, resourceNames, resources, specialistResources } from "./base"
 import { assignResearch, canFightInjured, canStartResearch, isResearching, researchAmount, researchProjects, reserveSize, startResearch, summonChances, teamBonus } from "./research"
 import { canAfford, Cost, craft, engraveRune, isRecipeUnlocked, dismantle, dismantleValue, recipes, runeCost, upgrade, upgradeCost } from "./forge"
-import { baseSkill, equippedActions, weaponAction, weaponReplaces, learnableSkills, learnCost, learnSkill, masteryNeeded, maxSkillRank, skillAction, skillSlots, toggleEquipped, effectiveRank } from "./skill"
+import { baseSkill, equippedActions, weaponAction, weaponReplaces, learnableSkills, learnCost, learnSkill, masteryNeeded, maxSkillRank, skillAction, skillSlots, toggleEquipped, effectiveRank, readyFusions, fuseSkills } from "./skill"
+import { fusionCost, fusionActions } from "./fusion"
 import { rankDetails } from "./skillDetails"
 import { conditionText } from "./awakening"
 import { bondDamage, bondKey, bondLevel, bondLevelBetween, bondThresholds, sameNation } from "./bond"
@@ -404,6 +405,36 @@ export class Lobby {
             learnable.textContent = 'Every skill of this class is learned.'
 
         detail.append(banner, knownTitle, known, learnTitle, learnable)
+        const fusions = readyFusions(trainee)
+        if (fusions.length) {
+            const fusionTitle = document.createElement('div')
+            fusionTitle.className = 'sheetTitle'
+            fusionTitle.textContent = 'Fusion · ' + fusionCost + ' point, both skills are consumed'
+            const fusionGrid = document.createElement('div')
+            fusionGrid.className = 'skillGrid'
+            for (const recipe of fusions) {
+                const action = fusionActions().find(fused => fused.name === recipe.result)!
+                const card = document.createElement('div')
+                card.className = 'skillCard learnable'
+                const text = document.createElement('div')
+                text.className = 'missionText'
+                const skillName = document.createElement('span')
+                skillName.className = 'plaqueName'
+                skillName.textContent = this.formatName(recipe.result)
+                const description = document.createElement('span')
+                description.className = 'heroDetails'
+                description.textContent = recipe.skills.map(name => this.formatName(name)).join(' + ') + ' · ' + rankDetails(action, equippedStats(trainee))[0].join(' · ')
+                text.append(skillName, description)
+                const fuseButton = document.createElement('button')
+                fuseButton.className = 'learnButton'
+                fuseButton.textContent = 'Fuse'
+                fuseButton.disabled = trainee.skillPoints < fusionCost
+                fuseButton.addEventListener('click', () => this.updateTrainee(() => fuseSkills(trainee, recipe)))
+                card.append(text, fuseButton)
+                fusionGrid.append(card)
+            }
+            detail.append(fusionTitle, fusionGrid)
+        }
         body.append(heroColumn, detail)
         return [body]
     }

@@ -80,6 +80,8 @@ export function skillDetails(action: Action, stats: Stats): string[] {
         const target = action.area ? "Each enemy hit" : action.range === 0 ? "This hero" : action.targets === "ally" ? "The ally" : "The target"
         lines.push(target + " gets " + describeEffect(effect) + ": " + effectHelp[effect.kind])
     }
+    if (info.extra)
+        lines.push(info.extra)
     if (info.awakening)
         lines.push("Awakened: " + info.awakening)
     return lines

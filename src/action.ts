@@ -41,6 +41,7 @@ export interface ActionInfo {
     taunt?: number
     zone?: { turns: number, effect: StatusEffect }
     awakening?: string
+    extra?: string
 }
 
 export type ActionCosts = Pick<Action, "concentration" | "spell" | "cooldown" | "bonusDamage" | "bonusCrit">
