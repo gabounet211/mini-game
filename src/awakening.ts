@@ -5,6 +5,7 @@ import type { Piece, SkillRecord } from "./piece"
 import { harmfulEffects } from "./effect"
 import { Vector2 } from "three"
 import { forceMove } from "./movement"
+import { Grid } from "./grid"
 
 export type Awakening = (action: Action) => Action
 
@@ -296,8 +297,16 @@ export const dragnet: Awakening = action => awakened(action, "Also pulls the tar
     action(game, target, user, cell) {
         action.action.call(this, game, target, user, cell)
         const grid = game?.gameLogic?.grid
-        if (target && user && grid && target.healt > 0 && !target.hasEffect("immune"))
-            forceMove(grid, "pull", user, target)
+        const from = user && grid?.getPosition(user)
+        const to = target && grid?.getPosition(target)
+        if (!target || !user || !grid || !from || !to || target.healt <= 0 || target.hasEffect("immune") || Grid.manathanDistance(from, to) <= 1)
+            return
+        const landing = [[1, 0], [-1, 0], [0, 1], [0, -1]]
+            .map(([dx, dy]) => new Vector2(from.x + dx, from.y + dy))
+            .filter(cell => grid.isFree(cell))
+            .sort((a, b) => Grid.manathanDistance(to, a) - Grid.manathanDistance(to, b))[0]
+        if (landing)
+            grid.move(to, landing)
     },
 })
 

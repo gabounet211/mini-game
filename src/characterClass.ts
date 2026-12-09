@@ -255,7 +255,7 @@ export const characterClasses: Record<string, CharacterClass> = {
     ranger: { name: "Ranger", tier: 4, actions: [
         physicalAttack("longShot", 1, 5),
         byRank(rank => physicalAttack("aimedShot", 2, 6, { cooldown: rank === 3 ? 0 : 1, bonusDamage: rank === 1 ? 2 : 3 })),
-        withAwakening(byRank(rank => areaAction("multiShot", 3, 5, { cooldown: rank === 3 ? 1 : 2, bonusDamage: rank > 1 ? 1 : 0 }, { shape: { kind: "square", size: 2 }, damage: "physical" })), pinningVolley, { affected: 4 }),
+        withAwakening(byRank(rank => areaAction("multiShot", 3, 5, { cooldown: rank === 3 ? 1 : 2, bonusDamage: rank > 1 ? 1 : 0 }, { shape: { kind: "square", size: 2 }, damage: "physical" })), pinningVolley, { affected: 3 }),
         byRank(rank => groundZoneAction("trap", 2, { cooldown: rank === 3 ? 2 : 3 }, 1, rank === 1 ? 2 : 3, { kind: "root", amount: 0, turns: 1 }, 4)),
         byRank(rank => moveAction("evasiveShot", 2, 4, { cooldown: rank === 3 ? 1 : 2 }, { kind: "retreat", cells: rank === 1 ? 2 : 3, damage: true })),
         byRank(rank => moveAction("piercingArrow", 3, 5, { cooldown: rank === 3 ? 1 : 2, bonusDamage: rank === 1 ? 1 : 2 }, { kind: "push", cells: 1, damage: true, line: true })),
@@ -282,7 +282,7 @@ export const characterClasses: Record<string, CharacterClass> = {
         byRank(rank => statusAction("divineShield", 2, 2, { spell: true, cooldown: 2 }, "ally", effect("resistanceUp", rank === 3 ? 2 : 1, rank === 1 ? 3 : 4))),
         byRank(rank => statusAction("guardian", 3, rank === 1 ? 2 : 3, { cooldown: rank === 3 ? 2 : 3 }, "ally", user => ({ kind: "protected", amount: 0, turns: 1, source: user }))),
         byRank(rank => tauntAction("holyChallenge", 2, rank === 1 ? 3 : 4, { cooldown: rank === 3 ? 2 : 3 }, 2)),
-        withAwakening(byRank(rank => groundZoneAction("consecrate", 3, { spell: true, cooldown: 3 }, rank === 1 ? 2 : 3, rank === 3 ? 3 : 2, { kind: "burn", amount: 0, turns: 1 })), blessedGround, { healing: 10 }),
+        withAwakening(byRank(rank => groundZoneAction("consecrate", 3, { spell: true, cooldown: 3 }, rank === 1 ? 2 : 3, rank === 3 ? 3 : 2, { kind: "burn", amount: 0, turns: 1 })), blessedGround, { uses: 3 }),
     ], statWeights: {}, minimums: { resistance: 8, willpower: 7, constitution: 5, strength: 5 } },
     gladiator: { name: "Gladiator", tier: 4, actions: [
         physicalAttack("gladiusStrike", 1, 1),

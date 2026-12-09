@@ -278,6 +278,15 @@ describe("awakened signature skills", () => {
         expect(pos.x === 1 && pos.y === 2).toBe(true)
     })
 
+    it("net throw pulls a diagonal target next to the gladiator", () => {
+        const gladiator = piece(true), enemy = piece(false)
+        const { game } = setup([[1, 1, gladiator], [3, 3, enemy]])
+        Object.assign(game.gameLogic.grid, { gridsize: 6, seeThrough: new Set() })
+        awakened("gladiator", "netThrow").action(game, enemy, gladiator)
+        const pos = game.gameLogic.grid.getPosition(enemy)!
+        expect(Math.abs(pos.x - 1) + Math.abs(pos.y - 1)).toBe(1)
+    })
+
     it("terrify also reaches the enemies next to the target", () => {
         const beastmaster = piece(true), enemy = piece(false), next = piece(false)
         const { game } = setup([[0, 0, beastmaster], [2, 2, enemy], [2, 3, next]])
