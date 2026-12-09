@@ -1,9 +1,10 @@
 import { initSkills, migrateMastery, pruneSkills, skillPointsPerLevel } from "./skill"
-import { randomNation } from "./nation"
+import { Nation, randomNation } from "./nation"
 import { canWield } from "./characterClass"
 import { Character, createHero, createId, earlySummonChances, rollRarity } from "./character"
 import { emptyResources, Material, Resource } from "./base"
 import type { Drug } from "./drug"
+import { findOrigin } from "./memory"
 
 const saveKey = "miniGameSave"
 const saveVersion = 1
@@ -38,6 +39,9 @@ export interface FallenHero {
     name: string,
     level: number,
     levelTitle: string,
+    origin?: string,
+    nation?: Nation,
+    memories?: number,
 }
 
 export function loadSave(): SaveData {
@@ -60,6 +64,7 @@ export function loadSave(): SaveData {
                     migrateMastery(character)
                     pruneSkills(character)
                 }
+                character.origin = findOrigin(character)
                 return character
             })
             const inventory: string[] = data.inventory ?? []
@@ -69,7 +74,7 @@ export function loadSave(): SaveData {
                 character.equipment.weapon = undefined
             }
             const loaded: SaveData = { roster, summons: data.summons ?? 0, inventory, unlockedLevels: migrateUnlockedLevels(data), lastTeam: data.lastTeam ?? [], memorial: data.memorial ?? [], resources: { ...emptyResources(), ...data.resources }, harvest: data.harvest ?? {}, researchers: data.researchers ?? [], research: { progress: 0, done: [], ...data.research }, consumables: data.consumables ?? {}, bonds: data.bonds ?? {} }
-            if (unwieldable.length || data.roster.some((stored: Character) => !stored.nation))
+            if (unwieldable.length || data.roster.some((stored: Character) => !stored.nation || !stored.origin))
                 writeSave(loaded)
             return loaded
         }

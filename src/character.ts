@@ -28,6 +28,7 @@ export interface Character {
     skillPoints: number,
     injured?: number,
     nation?: Nation,
+    origin?: string,
 }
 
 export function createId() {
@@ -68,6 +69,7 @@ export function createCharacter(entity: string, rarity: Rarity, characterClass?:
         entity,
         rarity,
         characterClass,
+        origin: characterClass,
         nation: randomNation(characterClass),
         stats: rollStats(rarityBudget[rarity], characterClass ? characterClasses[characterClass].statWeights : {}),
         level: 1,
@@ -99,6 +101,7 @@ export function createHero(entity: string, rarity = rollRarity(), random = Math.
         entity,
         rarity,
         characterClass,
+        origin: characterClass,
         nation: randomNation(characterClass),
         talent,
         stats: rollStats(rarityBudget[rarity], weights, random),

@@ -109,7 +109,7 @@ export class Village {
         switch (building) {
             case "warHall": return 'Next: ' + levels.getLevel(levels.keys()[Math.max(0, Math.min(save.unlockedLevels, levels.keys().length) - 1)]).title
             case "trainingGrounds": return save.roster.reduce((total, character) => total + character.skillPoints, 0) + ' skill points'
-            case "shrine": return 'Combination · Memorial'
+            case "shrine": return 'Combination · Memories'
             case "storehouse": return save.inventory.length + ' items'
             case "fields": return Object.keys(save.harvest).length + ' workers'
             case "library": return save.research.current ? researchProjects[save.research.current].name : 'No research'

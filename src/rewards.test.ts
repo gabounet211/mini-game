@@ -69,7 +69,7 @@ describe("applyCasualties", () => {
     type Hero = Parameters<typeof applyCasualties>[1][number]
 
     function character(id: string) {
-        return { id, entity: "hero", level: 3, equipment: {} } as Save["roster"][number]
+        return { id, entity: "hero", level: 3, equipment: {}, classChanges: [] as string[] } as Save["roster"][number]
     }
 
     function fought(target: Save["roster"][number], healt: number) {
@@ -107,7 +107,7 @@ describe("applyCasualties", () => {
         expect(data.roster).toEqual([standing])
         expect(data.inventory).toEqual(["rustySword"])
         expect(data.lastTeam).toEqual(["b"])
-        expect(data.memorial).toEqual([{ name: "hero", level: 3, levelTitle: "bandits" }])
+        expect(data.memorial).toEqual([{ name: "hero", level: 3, levelTitle: "bandits", memories: 2 }])
         expect(lines).toHaveLength(1)
     })
 

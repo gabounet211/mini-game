@@ -11,6 +11,7 @@ import { levels } from "./gltf"
 import { applyHarvest, Material, resourceNames } from "./base"
 import { applyResearch } from "./research"
 import { applyDrugUse } from "./drug"
+import { unlockedMemoryCount } from "./memory"
 
 export const killExperience = 6
 export const victoryExperience = 3
@@ -62,7 +63,7 @@ export function applyCasualties(save: SaveData, heroes: Piece[], levelKey: strin
         }
         save.roster.splice(save.roster.indexOf(character), 1)
         save.lastTeam = save.lastTeam.filter(id => id !== character.id)
-        save.memorial.push({ name: characterName(character), level: character.level, levelTitle: levels.getLevel(levelKey).title })
+        save.memorial.push({ name: characterName(character), level: character.level, levelTitle: levels.getLevel(levelKey).title, origin: character.origin, nation: character.nation, memories: unlockedMemoryCount(character) })
         lines.push(characterName(character) + ' has fallen. Their equipment returns to the inventory.')
     }
     if (save.roster.length && save.roster.every(character => character.injured)) {
