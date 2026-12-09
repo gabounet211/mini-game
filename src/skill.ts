@@ -93,7 +93,7 @@ export function weaponAction(character: Character) {
     if (!attack || !basic || !known)
         return undefined
     const action = { ...rankedAction(weaponAttackAction(attack, basic), effectiveRank(known)), masteryOf: basic.name }
-    const power = getItem(weapon)?.power
+    const power = weapon ? getItem(weapon)?.power : undefined
     return power === "venom" || power === "sunder" ? withWeaponPower(action, power) : action
 }
 
