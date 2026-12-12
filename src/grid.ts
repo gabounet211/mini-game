@@ -1,4 +1,4 @@
-import { BufferAttribute, BufferGeometry, Group, Object3D, PerspectiveCamera, Points, PointsMaterial, Raycaster, Vector2, Vector3 } from "three";
+import { BufferAttribute, BufferGeometry, Group, LineBasicMaterial, LineSegments, Object3D, PerspectiveCamera, Points, PointsMaterial, Raycaster, Vector2, Vector3 } from "three";
 import { Piece, PieceConfig, phylacteryEvent } from "./piece";
 import { Character } from "./character";
 
@@ -32,6 +32,39 @@ export class Grid {
                     this.seeThrough.add(x + ',' + y)
             }
         }
+        this.scene.add(this.createGridLines())
+    }
+
+    private createGridLines() {
+        const raycaster = new Raycaster()
+        const origin = new Vector3()
+        const down = new Vector3(0, -1, 0)
+        const hasFloor = (x: number, y: number) => {
+            if (x < 0 || y < 0 || x >= this.gridsize || y >= this.gridsize)
+                return false
+            origin.set(x - this.gridsize / 2 + .5, 1.1, y - this.gridsize / 2 + .5)
+            raycaster.set(origin, down)
+            return raycaster.intersectObjects(this.planes).length > 0
+        }
+        const half = this.gridsize / 2
+        const height = 0.01
+        const points: number[] = []
+        for (let x = 0; x <= this.gridsize; x++) {
+            for (let y = 0; y < this.gridsize; y++) {
+                if (hasFloor(x - 1, y) || hasFloor(x, y))
+                    points.push(x - half, height, y - half, x - half, height, y + 1 - half)
+            }
+        }
+        for (let y = 0; y <= this.gridsize; y++) {
+            for (let x = 0; x < this.gridsize; x++) {
+                if (hasFloor(x, y - 1) || hasFloor(x, y))
+                    points.push(x - half, height, y - half, x + 1 - half, height, y - half)
+            }
+        }
+        const geometry = new BufferGeometry()
+        geometry.setAttribute('position', new BufferAttribute(new Float32Array(points), 3))
+        const material = new LineBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.25 })
+        return new LineSegments(geometry, material)
     }
 
     add(pieceConfig: PieceConfig, character: Character, grid_pos: Vector2, player = false) {
