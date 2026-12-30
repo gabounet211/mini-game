@@ -7,14 +7,26 @@ import { loadOrCreateSave } from './save';
 import { Character } from './character';
 import { playLobbyMusic } from './audioManager';
 import { SettingMenu } from './settingMenu';
+import { loadLevelMap } from './gltf';
 
 const lobbyMusic = playLobbyMusic()
 const lobbySetting = new SettingMenu(() => lobbyMusic, () => ({ level: 'Lobby' }))
 const save = loadOrCreateSave()
 const village = new Village(save, building => lobby.open(building))
-const lobby = new Lobby(save, (team, levelKey, reserve) => {
+const lobby = new Lobby(save, async (team, levelKey, reserve) => {
   village.remove()
   lobbySetting.remove()
+  const loading = document.createElement('div')
+  loading.className = 'loadingMap'
+  loading.textContent = 'Loading...'
+  document.body.append(loading)
+  try {
+    await loadLevelMap(levelKey)
+  } catch {
+    loading.textContent = 'The map could not be loaded. Reload the page to try again.'
+    return
+  }
+  loading.remove()
   startGame(team, levelKey, reserve)
 }, () => village.show())
 
