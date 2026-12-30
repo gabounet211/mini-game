@@ -1,7 +1,6 @@
 import { GLTFLoader } from "three/addons";
 import asset from '../public/assets/assets.gltf?url';
 import characterAsset from '../public/assets/roughCharacter.glb?url';
-import mapAsset from '../public/assets/roughMap.glb?url';
 import { Group } from "three";
 import { Levels } from "./level";
 import { basicAttack, effect, magicalAttack, physicalAttack } from "./action";
@@ -68,8 +67,7 @@ const loader = new GLTFLoader();
 
 export const gltf = await loader.loadAsync(asset)
 
-const mapGltf = await loader.loadAsync(mapAsset)
-const maps: Record<string, Group> = Object.fromEntries(mapGltf.scenes.map(scene => ['map' + scene.name.slice(3), scene]))
+const maps: Record<string, Group> = {}
 
 const characterGltf = await loader.loadAsync(characterAsset)
 const characterModel = new Group()
@@ -824,12 +822,10 @@ levels.createLevel("chapter3-10", {
     ]
 })
 
-const mapAssets = import.meta.glob<string>('../public/assets/map*.glb', { query: '?url', import: 'default', eager: true })
-
 export async function loadLevelMap(levelKey: string) {
     const map = levels.getLevel(levelKey).map
     if (maps[map])
         return
-    const mapGltf = await loader.loadAsync(mapAssets[`../public/assets/${map}.glb`])
+    const mapGltf = await loader.loadAsync(`assets/${map}.glb`)
     maps[map] = mapGltf.scene
 }
