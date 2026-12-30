@@ -77,7 +77,8 @@ export class GameLogic {
             const center = new Vector3()
             for (const hero of this.heroes)
                 center.add(hero.obj.position)
-            cameraControle.jumpTo(center.divideScalar(this.heroes.length), Math.PI)
+            center.divideScalar(this.heroes.length)
+            cameraControle.jumpTo(center, center.z > 1 ? 0 : Math.PI)
         }
 
 

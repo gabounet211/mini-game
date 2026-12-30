@@ -69,7 +69,7 @@ const loader = new GLTFLoader();
 export const gltf = await loader.loadAsync(asset)
 
 const mapGltf = await loader.loadAsync(mapAsset)
-const maps = Object.fromEntries(mapGltf.scenes.map(scene => ['map' + scene.name.slice(3), scene]))
+const maps: Record<string, Group> = Object.fromEntries(mapGltf.scenes.map(scene => ['map' + scene.name.slice(3), scene]))
 
 const characterGltf = await loader.loadAsync(characterAsset)
 const characterModel = new Group()
@@ -642,16 +642,16 @@ levels.createLevel("chapter3-1", {
     title: "Chapter 3 - 1: The Signs",
     chapter: "chapter3",
     recommendedLevel: 9,
-    map: "map7",
+    map: "map21",
     startCells: [[14, 20], [15, 20], [16, 20], [14, 21], [15, 21], [16, 21], [14, 22], [15, 22], [16, 22]],
     teamSize,
     entities: [
-        [10, 10, "zombie"],
-        [13, 11, "zombie"],
-        [17, 11, "zombie"],
-        [20, 10, "zombie"],
+        [15, 9, "zombie"],
+        [9, 10, "zombie"],
+        [21, 10, "zombie"],
         [15, 13, "zombie"],
-        [15, 8, "zombie"],
+        [12, 14, "zombie"],
+        [18, 14, "zombie"],
     ]
 })
 
@@ -659,18 +659,18 @@ levels.createLevel("chapter3-2", {
     title: "Chapter 3 - 2: Fresh Dead",
     chapter: "chapter3",
     recommendedLevel: 9,
-    map: "map9",
-    startCells,
+    map: "map22",
+    startCells: [[14, 25], [15, 25], [16, 25], [14, 26], [15, 26], [16, 26], [14, 27], [15, 27], [16, 27]],
     teamSize,
     entities: [
-        [12, 18, "zombie"],
-        [15, 18, "zombie"],
-        [18, 18, "zombie"],
-        [15, 21, "zombie"],
-        [12, 22, "zombie"],
-        [18, 22, "zombie"],
-        [13, 26, "zombie"],
-        [17, 26, "zombie"],
+        [15, 4, "zombie"],
+        [17, 6, "zombie"],
+        [13, 8, "zombie"],
+        [15, 11, "zombie"],
+        [12, 13, "zombie"],
+        [18, 13, "zombie"],
+        [20, 15, "zombie"],
+        [10, 16, "zombie"],
     ]
 })
 
@@ -678,17 +678,17 @@ levels.createLevel("chapter3-3", {
     title: "Chapter 3 - 3: Old Bones",
     chapter: "chapter3",
     recommendedLevel: 9,
-    map: "map18",
-    startCells: [[14, 21], [15, 21], [16, 21], [14, 22], [15, 22], [16, 22], [14, 23], [15, 23], [16, 23]],
+    map: "map23",
+    startCells: [[14, 23], [15, 23], [16, 23], [14, 24], [15, 24], [16, 24], [14, 25], [15, 25], [16, 25]],
     teamSize,
     entities: [
-        [10, 10, "zombie"],
-        [20, 10, "zombie"],
-        [13, 11, "zombie"],
-        [17, 11, "zombie"],
-        [15, 12, "skeleton"],
-        [12, 13, "skeleton"],
-        [18, 13, "skeleton"],
+        [12, 12, "zombie"],
+        [18, 12, "zombie"],
+        [9, 13, "zombie"],
+        [21, 13, "zombie"],
+        [13, 9, "skeleton"],
+        [17, 9, "skeleton"],
+        [15, 10, "skeleton"],
     ]
 })
 
@@ -696,17 +696,17 @@ levels.createLevel("chapter3-4", {
     title: "Chapter 3 - 4: The Ossuary",
     chapter: "chapter3",
     recommendedLevel: 10,
-    map: "map19",
-    startCells,
+    map: "map24",
+    startCells: [[14, 23], [15, 23], [16, 23], [14, 24], [15, 24], [16, 24], [14, 25], [15, 25], [16, 25]],
     teamSize,
     entities: [
-        [12, 18, "skeleton"],
-        [18, 18, "skeleton"],
-        [15, 18, "skeleton"],
-        [15, 21, "skeleton"],
-        [12, 22, "skeletonArcher"],
-        [18, 22, "skeletonArcher"],
-        [15, 26, "skeletonArcher"],
+        [15, 11, "skeleton"],
+        [12, 15, "skeleton"],
+        [15, 15, "skeleton"],
+        [18, 15, "skeleton"],
+        [15, 6, "skeletonArcher"],
+        [6, 13, "skeletonArcher"],
+        [24, 13, "skeletonArcher"],
     ]
 })
 
@@ -717,19 +717,19 @@ levels.createLevel("chapter3-5", {
     materials: miniBossMaterials,
     music: championMusic,
     victory: surviveRounds(5),
-    map: "map3",
+    map: "map25",
     startCells: [[14, 14], [15, 14], [16, 14], [14, 15], [15, 15], [16, 15], [14, 16], [15, 16], [16, 16]],
     teamSize,
     entities: [
-        [11, 18, "zombie"],
-        [10, 15, "zombie"],
-        [17, 19, "zombie"],
-        [19, 17, "zombie"],
-        [12, 11, "zombie"],
-        [14, 10, "elwen"],
+        [15, 8, "elwen"],
+        [13, 10, "zombie"],
         [17, 10, "zombie"],
-        [14, 19, "skeleton"],
+        [10, 15, "zombie"],
+        [20, 15, "zombie"],
+        [14, 20, "zombie"],
+        [16, 20, "zombie"],
         [19, 11, "skeleton"],
+        [11, 19, "skeleton"],
     ]
 })
 
@@ -737,17 +737,17 @@ levels.createLevel("chapter3-6", {
     title: "Chapter 3 - 6: Pursuit",
     chapter: "chapter3",
     recommendedLevel: 10,
-    victory: reachCells([[14, 22], [15, 22], [16, 22]]),
-    map: "map6",
-    startCells,
+    victory: reachCells([[16, 1], [17, 1], [18, 1]]),
+    map: "map26",
+    startCells: [[14, 25], [15, 25], [16, 25], [14, 26], [15, 26], [16, 26], [14, 27], [15, 27], [16, 27]],
     teamSize,
     entities: [
-        [12, 10, "skeleton"],
-        [18, 10, "skeleton"],
-        [15, 16, "skeleton"],
-        [13, 19, "skeleton"],
-        [16, 20, "skeleton"],
-        [15, 26, "skeletonArcher"],
+        [16, 8, "skeleton"],
+        [13, 10, "skeleton"],
+        [14, 14, "skeleton"],
+        [16, 14, "skeleton"],
+        [15, 19, "skeleton"],
+        [17, 4, "skeletonArcher"],
     ]
 })
 
@@ -755,15 +755,15 @@ levels.createLevel("chapter3-7", {
     title: "Chapter 3 - 7: Forgotten Knights",
     chapter: "chapter3",
     recommendedLevel: 11,
-    map: "map16",
-    startCells,
+    map: "map27",
+    startCells: [[14, 23], [15, 23], [16, 23], [14, 24], [15, 24], [16, 24], [14, 25], [15, 25], [16, 25]],
     teamSize,
     entities: [
-        [12, 28, "skeleton"],
-        [18, 28, "skeleton"],
-        [14, 28, "forgottenKnight"],
-        [16, 28, "forgottenKnight"],
-        [15, 29, "skeletonArcher"],
+        [13, 10, "forgottenKnight"],
+        [17, 10, "forgottenKnight"],
+        [11, 10, "skeleton"],
+        [19, 10, "skeleton"],
+        [15, 7, "skeletonArcher"],
     ]
 })
 
@@ -771,17 +771,17 @@ levels.createLevel("chapter3-8", {
     title: "Chapter 3 - 8: The Old Guard",
     chapter: "chapter3",
     recommendedLevel: 11,
-    map: "map10",
-    startCells: [[14, 3], [15, 3], [16, 3], [14, 4], [15, 4], [16, 4], [14, 5], [15, 5], [16, 5]],
+    map: "map28",
+    startCells: [[14, 24], [15, 24], [16, 24], [14, 25], [15, 25], [16, 25], [14, 26], [15, 26], [16, 26]],
     teamSize,
     entities: [
-        [13, 27, "forgottenKnight"],
-        [17, 27, "forgottenKnight"],
-        [12, 28, "forgottenKnight"],
-        [18, 28, "forgottenKnight"],
-        [13, 29, "skeletonArcher"],
-        [17, 29, "skeletonArcher"],
-        [15, 29, "skeletonArcher"],
+        [5, 9, "forgottenKnight"],
+        [14, 9, "forgottenKnight"],
+        [16, 9, "forgottenKnight"],
+        [25, 9, "forgottenKnight"],
+        [15, 5, "skeletonArcher"],
+        [13, 7, "skeletonArcher"],
+        [17, 7, "skeletonArcher"],
     ]
 })
 
@@ -789,17 +789,17 @@ levels.createLevel("chapter3-9", {
     title: "Chapter 3 - 9: Toward the Phylactery",
     chapter: "chapter3",
     recommendedLevel: 11,
-    map: "map20",
-    startCells: [[14, 27], [15, 27], [16, 27], [14, 28], [15, 28], [16, 28], [14, 29], [15, 29], [16, 29]],
+    map: "map29",
+    startCells: [[14, 25], [15, 25], [16, 25], [14, 26], [15, 26], [16, 26], [14, 27], [15, 27], [16, 27]],
     teamSize,
     entities: [
-        [19, 4, "forgottenKnight"],
-        [19, 6, "forgottenKnight"],
-        [11, 4, "skeleton"],
-        [11, 6, "skeleton"],
-        [17, 4, "skeleton"],
-        [10, 5, "skeletonArcher"],
-        [18, 5, "skeletonArcher"],
+        [13, 10, "forgottenKnight"],
+        [17, 10, "forgottenKnight"],
+        [15, 9, "skeleton"],
+        [9, 14, "skeleton"],
+        [21, 14, "skeleton"],
+        [8, 6, "skeletonArcher"],
+        [22, 6, "skeletonArcher"],
     ]
 })
 
@@ -811,15 +811,25 @@ levels.createLevel("chapter3-10", {
     materials: championMaterials,
     music: championMusic,
     victory: pieceDefeated("Elwen"),
-    map: "map15",
-    startCells: [[14, 3], [15, 3], [16, 3], [14, 4], [15, 4], [16, 4], [14, 5], [15, 5], [16, 5]],
+    map: "map30",
+    startCells: [[14, 24], [15, 24], [16, 24], [14, 25], [15, 25], [16, 25], [14, 26], [15, 26], [16, 26]],
     teamSize,
     entities: [
-        [15, 27, "elwenChampion"],
-        [15, 28, "phylactery"],
-        [12, 28, "forgottenKnight"],
-        [18, 28, "forgottenKnight"],
-        [13, 29, "skeletonArcher"],
-        [17, 29, "skeletonArcher"],
+        [15, 5, "elwenChampion"],
+        [15, 4, "phylactery"],
+        [13, 8, "forgottenKnight"],
+        [17, 8, "forgottenKnight"],
+        [8, 7, "skeletonArcher"],
+        [22, 7, "skeletonArcher"],
     ]
 })
+
+const mapAssets = import.meta.glob<string>('../public/assets/map*.glb', { query: '?url', import: 'default', eager: true })
+
+export async function loadLevelMap(levelKey: string) {
+    const map = levels.getLevel(levelKey).map
+    if (maps[map])
+        return
+    const mapGltf = await loader.loadAsync(mapAssets[`../public/assets/${map}.glb`])
+    maps[map] = mapGltf.scene
+}
