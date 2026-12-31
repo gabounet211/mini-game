@@ -27,6 +27,7 @@ describe("addExperience", () => {
         expect(addExperience(bloomer(4), 49)).toBe(0)
         expect(addExperience(bloomer(4), 50)).toBe(1)
         expect(addExperience(bloomer(4, false), 40)).toBe(1)
+        expect(totalExperience(bloomer(6))).toBe(150)
         const grown = bloomer(6)
         expect(addExperience(grown, 60)).toBe(1)
         expect(grown.statPoints).toBe(3)

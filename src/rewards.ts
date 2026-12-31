@@ -98,7 +98,7 @@ export function addExperience(character: Character, amount: number) {
 export function totalExperience(character: Character) {
     let total = character.experience
     for (let level = 1; level < character.level; level++)
-        total += experienceToNextLevel(level, character.rarity, isLateBloomer(character))
+        total += experienceToNextLevel(level, character.rarity)
     return total
 }
 

@@ -98,6 +98,7 @@ export class Piece {
     revealedTraits = new Set<string>()
     lastEnemy?: Piece
     attacked = false
+    rested = false
     moved = false
     turnsPlayed = 0
     bonusActionPoints = 0
@@ -294,7 +295,6 @@ export class Piece {
 
     startOwnTurn(concentrationRegen: number) {
         const stunned = this.hasEffect("stun")
-        this.attacked = false
         this.moved = false
         this.bonusActionPoints = !this.turnsPlayed && hasTrait(this.character, "earlyBird") ? 1 : 0
         this.actionPoints = stunned ? 0 : this.maxActionPoints + this.bonusActionPoints
@@ -308,6 +308,8 @@ export class Piece {
 
     endOwnTurn() {
         this.turnsPlayed++
+        this.rested = !this.attacked
+        this.attacked = false
         this.bonusActionPoints = 0
         for (const [action, turns] of this.cooldowns) {
             if (!this.usedThisTurn.has(action))

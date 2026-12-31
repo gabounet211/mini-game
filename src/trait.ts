@@ -144,7 +144,7 @@ export function traitDamage(user: Piece, target?: Piece) {
 export function traitResistance(piece: Piece) {
     return sumTraits(piece, [
         ["herdHeart", traitResistanceBonus, () => hasNeighbour(piece)],
-        ["cautious", traitResistanceBonus, () => piece.turnsPlayed > 0 && !piece.attacked],
+        ["cautious", traitResistanceBonus, () => piece.rested && !piece.attacked],
     ]) - (hasTrait(piece.character, "hotBlooded") ? 1 : 0)
 }
 
@@ -154,6 +154,8 @@ export function rollCritical(user: Piece, chance: number, roll: number) {
             revealTrait(user, "dullEyes")
         return false
     }
+    if (chance >= 1)
+        return true
     if (hasTrait(user.character, "cautious"))
         chance += cautiousCrit
     if (hasTrait(user.character, "steadyHands") && !user.moved) {
@@ -162,6 +164,13 @@ export function rollCritical(user: Piece, chance: number, roll: number) {
         chance += steadyCrit
     }
     return roll < chance
+}
+
+export function knownCritChance(chance: number, character?: Character) {
+    const known = (key: string) => !!character?.traits?.some(trait => trait.key === key && trait.discovered)
+    if (known("dullEyes"))
+        return 0
+    return chance >= 1 ? 1 : Math.max(0, chance + (known("cautious") ? cautiousCrit : 0))
 }
 
 export function applyTraits(save: SaveData, heroes: Piece[], won: boolean, name: (character: Character) => string, random = Math.random) {

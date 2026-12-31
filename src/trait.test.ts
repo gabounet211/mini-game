@@ -9,7 +9,7 @@ import { deriveAttributes, Rarity } from "./stats"
 import { emptyResources } from "./base"
 import type { SaveData } from "./save"
 import { bondBonus } from "./bond"
-import { applyTraits, combatsToDiscover, oppositeTraits, rollTraits, traitAttributes, traitEvent, traitRows, traits } from "./trait"
+import { applyTraits, combatsToDiscover, knownCritChance, oppositeTraits, rollCritical, rollTraits, traitAttributes, traitEvent, traitRows, traits } from "./trait"
 
 let banners: string[] = []
 
@@ -93,6 +93,7 @@ describe("traits in combat", () => {
         user.bonds = { [ally.character.id]: 2 }
         const close = setup([[0, 0, user], [1, 0, enemy], [0, 1, ally]])
         expect(bondBonus(close, user)).toBe(0)
+        expect(banners).toEqual(["loner"])
         expect(hit(user, enemy, close)).toBe(3)
         expect(hit(user, enemy, setup([[0, 0, user], [1, 0, enemy], [0, 3, ally]]))).toBe(4)
     })
@@ -127,6 +128,8 @@ describe("traits in combat", () => {
         hit(user, enemy, game)
         user.endOwnTurn()
         expect(hit(enemy, user, game)).toBe(3)
+        user.startOwnTurn(0)
+        expect(hit(enemy, user, game)).toBe(3)
     })
 
     it("Stubborn ignores enemy willpower loss and is healed 1 less", () => {
@@ -149,6 +152,16 @@ describe("traits in combat", () => {
         dull.stats.perception = 10
         expect(hit(dull, enemy, setup([[0, 0, dull], [1, 0, enemy]]))).toBe(3)
         expect(banners).toEqual(["steadyHands", "dullEyes"])
+    })
+
+    it("Cautious keeps guaranteed critical hits, and the skill page shows the known chance", () => {
+        const cautious = hero("cautious"), dull = hero("dullEyes")
+        expect(rollCritical(piece(true, cautious), 1.03, 0.985)).toBe(true)
+        expect(rollCritical(piece(true, cautious), 0.09, 0.06)).toBe(false)
+        expect(knownCritChance(0.15, dull)).toBe(0.15)
+        dull.traits![0].discovered = cautious.traits![0].discovered = true
+        expect(knownCritChance(0.15, dull)).toBe(0)
+        expect(knownCritChance(0.15, cautious)).toBeCloseTo(0.1)
     })
 
     it("Cool Head keeps its concentration when a hit would break it", () => {

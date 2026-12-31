@@ -425,7 +425,7 @@ export class Lobby {
                 skillName.textContent = this.formatName(recipe.result)
                 const description = document.createElement('span')
                 description.className = 'heroDetails'
-                description.textContent = recipe.skills.map(name => this.formatName(name)).join(' + ') + ' · ' + rankDetails(action, equippedStats(trainee))[0].join(' · ')
+                description.textContent = recipe.skills.map(name => this.formatName(name)).join(' + ') + ' · ' + rankDetails(action, equippedStats(trainee), trainee)[0].join(' · ')
                 text.append(skillName, description)
                 const fuseButton = document.createElement('button')
                 fuseButton.className = 'learnButton'
@@ -478,7 +478,7 @@ export class Lobby {
         const awakening = document.createElement('div')
         awakening.className = 'heroDetails'
         awakening.textContent = known?.awakened ? 'Awakened' : condition ? 'Guaranteed awakening: ' + conditionText(condition) : 'Awakens by chance: survive a combat at 1 or 2 HP, or strike down the champion'
-        page.append(header, status, awakening, ...rankDetails(action, equippedStats(trainee)).map((lines, index) => {
+        page.append(header, status, awakening, ...rankDetails(action, equippedStats(trainee), trainee).map((lines, index) => {
             const rank = document.createElement('div')
             rank.className = 'skillCard skillRank'
             rank.classList.toggle('equipped', !!known && effectiveRank(known) === index + 1)
