@@ -105,6 +105,7 @@ export class Piece {
     attacked = false
     struck = false
     hasStruck = false
+    rolledCritical = false
     saidBarks = new Set<BarkMoment>()
     raceKills: Partial<Record<Race, number>> = {}
     rested = false

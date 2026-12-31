@@ -60,6 +60,9 @@ export function critChance(user: Piece, action?: Action) {
 
 export function dealDamage(game: Game, target: Piece, amount: number, kind: DamageKind, user: Piece) {
     user.attacked = true
+    if (user.rolledCritical && target.player !== user.player)
+        bark(user, "critical")
+    user.rolledCritical = false
     target.takeDamage(amount, kind, user)
     if (target.player !== user.player)
         barkFirstBlow(user)
@@ -72,10 +75,8 @@ export function dealDamage(game: Game, target: Piece, amount: number, kind: Dama
 
 export function rollDamage(amount: number, user: Piece, action?: Action) {
     const total = amount + (action?.bonusDamage ?? 0)
-    if (!rollCritical(user, critChance(user, action), critRoll.next()))
-        return total
-    bark(user, "critical")
-    return total * critMultiplier
+    user.rolledCritical = rollCritical(user, critChance(user, action), critRoll.next())
+    return user.rolledCritical ? total * critMultiplier : total
 }
 
 export function canUse(piece: Piece, action: Action) {

@@ -72,6 +72,13 @@ describe("barks", () => {
         expect(said).toEqual([barks.grim.firstBlow, barks.grim.critical, barks.grim.kill])
     })
 
+    it("stays silent on a critical hit against an ally", () => {
+        critRoll.next = () => -1
+        const hero = piece(true), ally = piece(true)
+        basicAttack.action(setup([[0, 0, hero], [1, 0, ally]]), ally, hero)
+        expect(said).toEqual([])
+    })
+
     it("reacts at a quarter of its HP and to a heal from someone else", () => {
         const hero = piece(true), enemy = piece(false), healer = piece(true)
         const game = setup([[0, 0, hero], [1, 0, enemy], [0, 1, healer]])

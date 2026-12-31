@@ -275,7 +275,8 @@ export class Ui {
         this.barkBubble.classList.toggle('visible', visible)
         if (!point || !visible)
             return
-        this.barkBubble.style.left = (point.x + 1) / 2 * window.innerWidth + 'px'
+        const half = this.barkBubble.offsetWidth / 2
+        this.barkBubble.style.left = Math.max(half, Math.min(window.innerWidth - half, (point.x + 1) / 2 * window.innerWidth)) + 'px'
         this.barkBubble.style.top = (1 - point.y) / 2 * window.innerHeight + 'px'
     }
 
