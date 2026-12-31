@@ -303,8 +303,6 @@ export class Piece {
         const stunned = this.hasEffect("stun")
         this.moved = false
         this.bonusActionPoints = !this.turnsPlayed && hasTrait(this.character, "earlyBird") ? 1 : 0
-        if (this.isLastStanding())
-            this.bonusActionPoints++
         this.actionPoints = stunned ? 0 : this.maxActionPoints + this.bonusActionPoints
         this.movePoints = stunned || this.hasEffect("root") ? 0 : Math.max(0, this.moveRange - this.effectAmount("slow"))
         this.concentration = Math.min(this.maxConcentration, this.concentration + concentrationRegen)
@@ -314,6 +312,13 @@ export class Piece {
             this.takeDamage(burn, "magic", this.lastAttacker, false)
         if (poison > 0)
             this.takeDamage(poison, "pure", this.lastAttacker, false)
+    }
+
+    standAlone() {
+        if (this.hasEffect("stun") || !this.isLastStanding())
+            return
+        this.bonusActionPoints++
+        this.actionPoints++
     }
 
     private isLastStanding() {

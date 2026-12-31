@@ -564,7 +564,7 @@ export class Lobby {
         fallenTitle.textContent = 'Fallen heroes'
         list.append(
             livingTitle,
-            ...this.save.roster.map(character => pick(this.heroLabel(character), this.memoryCount(character.origin, character.nation, unlockedMemoryCount(character)), character)),
+            ...this.save.roster.map(character => pick(this.heroLabel(character, fullName(character)), this.memoryCount(character.origin, character.nation, unlockedMemoryCount(character)), character)),
             fallenTitle,
             ...this.save.memorial.map(fallen => pick(this.fallenLabel(fallen) + ' - Level ' + fallen.level, this.memoryCount(fallen.origin, fallen.nation, fallen.memories ?? 0), fallen)),
         )
@@ -588,7 +588,7 @@ export class Lobby {
             const fallenHero = remembered as FallenHero
             const title = document.createElement('div')
             title.className = 'plaqueName'
-            title.textContent = fallen ? this.fallenLabel(fallenHero) + ' (fallen in ' + fallenHero.levelTitle + ')' : this.heroLabel(character)
+            title.textContent = fallen ? this.fallenLabel(fallenHero) + ' (fallen in ' + fallenHero.levelTitle + ')' : this.heroLabel(character, fullName(character))
             const texts = memoryTexts(remembered.origin, remembered.nation)
             const isOpen = (index: number) => fallen ? index < (fallenHero.memories ?? 0) : isMemoryUnlocked(character.level, character.classChanges.length, memoryUnlocks[index])
             page.append(title)
@@ -757,9 +757,9 @@ export class Lobby {
         return altar
     }
 
-    private heroLabel(character: Character) {
+    private heroLabel(character: Character, name = character.name) {
         const characterClass = character.characterClass ? characterClasses[character.characterClass] : undefined
-        return nameWithClass(character.name, characterClass?.name ?? character.entity) + ' (' + character.rarity + ') - Level ' + character.level
+        return nameWithClass(name, characterClass?.name ?? character.entity) + ' (' + character.rarity + ') - Level ' + character.level
     }
 
     private fallenLabel(fallen: FallenHero) {

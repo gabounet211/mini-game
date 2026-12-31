@@ -186,10 +186,16 @@ describe("earned traits in combat", () => {
         const user = piece(true, hero("lastOneStanding")), ally = piece(true), villager = piece(true, hero(), { npc: true })
         setup([[0, 0, user], [1, 0, ally]])
         user.startOwnTurn(0)
+        user.standAlone()
         expect(user.actionPoints).toBe(user.maxActionPoints)
         setup([[0, 0, user], [1, 0, villager]], [ally])
         user.startOwnTurn(0)
+        user.standAlone()
         expect(user.actionPoints).toBe(user.maxActionPoints + 1)
+        user.addEffect({ kind: "stun", amount: 0, turns: 1 }, true)
+        user.startOwnTurn(0)
+        user.standAlone()
+        expect(user.actionPoints).toBe(0)
     })
 
     it("Shield of the Weak resists next to a villager or a wounded ally", () => {

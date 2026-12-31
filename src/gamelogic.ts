@@ -165,5 +165,7 @@ export class GameLogic {
         for (const piece of this.grid.getPieces(this.state === "PlayerTurn"))
             piece.startOwnTurn(concentrationRegen)
         this.grid.removeDead()
+        for (const piece of this.grid.getPieces(this.state === "PlayerTurn"))
+            piece.standAlone()
     }
 }
