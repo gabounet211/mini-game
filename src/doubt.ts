@@ -3,6 +3,7 @@ import type { Piece } from "./piece"
 import type { SaveData } from "./save"
 import { bondLevelBetween } from "./bond"
 import { hasTrait, revealTrait } from "./trait"
+import { bannerDoubt } from "./engraving"
 
 export const maxDoubt = 10
 export const doubtAfterShaken = 6
@@ -41,7 +42,7 @@ export function witnessFall(fallen: Piece, allies: Piece[]) {
         if (ally === fallen || ally.healt <= 0 || ally.config.npc)
             continue
         const coward = hasTrait(ally.character, "coward")
-        ally.doubt = clampDoubt(ally.doubt + (ally.bonds[fallen.character.id] ? bondedFallDoubt : allyFallDoubt) + (coward ? cowardDoubt : 0))
+        ally.doubt = clampDoubt(ally.doubt + (ally.bonds[fallen.character.id] ? bondedFallDoubt : allyFallDoubt) + (coward ? cowardDoubt : 0) + (ally.character.engraving === "banner" ? bannerDoubt : 0))
         if (coward)
             revealTrait(ally, "coward")
     }

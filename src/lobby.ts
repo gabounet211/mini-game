@@ -17,6 +17,7 @@ import { rankDetails } from "./skillDetails"
 import { conditionText } from "./awakening"
 import { bondKey, bondText, bondTypeBetween, bondLevel, bondLevelBetween, bondThresholds, sameNation } from "./bond"
 import { nationNames } from "./nation"
+import { canEngrave, engrave, EngravingKey, engravingKeys, engravingLevel, engravings, engravingText } from "./engraving"
 import { fullName, nameWithClass, takenNames } from "./heroName"
 import { activeDeeds, toggleDeed, traitSlots } from "./deed"
 import { personalityNames } from "./bark"
@@ -78,8 +79,10 @@ export class Lobby {
     private lastSummon: Character | undefined
     private itemFilter: ItemSlot | "classItem" | "all" = "all"
     private building: Building = "warHall"
-    private shrineView: "combination" | "memories" = "combination"
+    private shrineView: "combination" | "memories" | "engravings" = "combination"
     private rememberedHero: Character | FallenHero | undefined
+    private engravedHero: Character | undefined
+    private confirmingEngraving: EngravingKey | undefined
 
     constructor(private save: SaveData, private onStart: (team: Character[], levelKey: string, reserve?: Character) => void, private onBack: () => void) {
         const unlocked = levels.keys().slice(0, save.unlockedLevels)
@@ -98,6 +101,7 @@ export class Lobby {
     open(building: Building) {
         this.building = building
         this.confirmingTransfer = false
+        this.confirmingEngraving = undefined
         this.inspectedSkill = undefined
         this.showDetails(undefined)
         this.render()
@@ -523,18 +527,87 @@ export class Lobby {
     private renderShrine() {
         const tabs = document.createElement('div')
         tabs.className = 'lobbyTabs'
-        for (const [view, label] of [["combination", "Combination"], ["memories", "Memories"]] as const) {
+        for (const [view, label] of [["combination", "Combination"], ["memories", "Memories"], ["engravings", "Engravings"]] as const) {
             const button = document.createElement('button')
             button.textContent = label
             button.classList.toggle('activeTab', view === this.shrineView)
             button.addEventListener('click', () => {
                 this.shrineView = view
                 this.confirmingTransfer = false
+                this.confirmingEngraving = undefined
                 this.render()
             })
             tabs.append(button)
         }
-        return [tabs, ...(this.shrineView === "memories" ? this.renderMemories() : this.renderCombination())]
+        return [tabs, ...(this.shrineView === "memories" ? this.renderMemories() : this.shrineView === "engravings" ? this.renderEngravings() : this.renderCombination())]
+    }
+
+    private renderEngravings() {
+        const hero = this.engravedHero && this.save.roster.includes(this.engravedHero) ? this.engravedHero : undefined
+        const text = (className: string, content: string) => {
+            const element = document.createElement('div')
+            element.className = className
+            element.textContent = content
+            return element
+        }
+        const list = document.createElement('div')
+        list.className = 'sideColumn'
+        list.append(text('sheetTitle', 'Choose a hero'), ...[...this.save.roster].sort((a, b) => b.level - a.level).map(character => {
+            const button = document.createElement('button')
+            button.className = 'sideHero'
+            button.classList.toggle('selectedMission', character === hero)
+            button.disabled = character.level < engravingLevel
+            const detail = character.engraving ? engravings[character.engraving].name : button.disabled ? 'Opens at level ' + engravingLevel : 'Free slot'
+            button.append(text('missionText', this.heroLabel(character)), text('heroDetails', detail))
+            button.addEventListener('click', () => {
+                this.engravedHero = character
+                this.confirmingEngraving = undefined
+                this.render()
+            })
+            return button
+        }))
+
+        const page = document.createElement('div')
+        page.className = 'companyColumn'
+        page.append(text('heroDetails', 'A hero can carry the fragment of one fallen champion. It is permanent: engraving another fragment destroys the first, and a fragment is lost with its hero.'))
+        for (const key of engravingKeys) {
+            const { name, champion, text: effect, price } = engravings[key]
+            const owned = this.save.fragments?.[key] ?? 0
+            const confirming = this.confirmingEngraving === key
+            const card = document.createElement('div')
+            card.className = 'skillCard'
+            const button = document.createElement('button')
+            button.className = 'detailsButton'
+            button.textContent = confirming ? 'Confirm' : 'Engrave'
+            button.disabled = !hero || !canEngrave(this.save, hero, key)
+            button.addEventListener('click', () => {
+                if (!hero)
+                    return
+                if (confirming && engrave(this.save, hero, key))
+                    writeSave(this.save)
+                this.confirmingEngraving = confirming ? undefined : key
+                this.showDetails(undefined)
+                this.render()
+            })
+            card.append(
+                text('plaqueName', name),
+                text('heroDetails', 'Fragments: ' + owned + ' · won by defeating ' + champion),
+                text('engravingEffect', this.capitalize(effect)),
+                text('engravingPrice', this.capitalize(price)),
+                ...(confirming && hero ? [text('lobbyWarning', (hero.engraving ? engravings[hero.engraving].name + ' will be destroyed. ' : '') + 'This cannot be undone. Click again to confirm.')] : []),
+                button,
+            )
+            page.append(card)
+        }
+
+        const body = document.createElement('div')
+        body.className = 'warHallBody'
+        body.append(list, page)
+        return [body]
+    }
+
+    private capitalize(text: string) {
+        return text[0].toUpperCase() + text.slice(1)
     }
 
     private renderMemories() {
@@ -680,6 +753,12 @@ export class Lobby {
             grief.className = 'heroDetails'
             grief.textContent = '+' + sacrificeDoubt + ' doubt for bonded heroes: ' + grieving.map(characterName).join(', ')
             footer.append(grief)
+        }
+        if (sacrifice?.engraving) {
+            const lost = document.createElement('span')
+            lost.className = 'lobbyWarning'
+            lost.textContent = engravings[sacrifice.engraving].name + ' will be lost.'
+            footer.append(lost)
         }
         if (this.confirmingTransfer) {
             const warning = document.createElement('span')
@@ -1494,6 +1573,7 @@ export class Lobby {
             this.createSection('Progress', [['Level', character.level], ['Experience', character.experience + '/' + experienceToNextLevel(character.level, character.rarity, isLateBloomer(character))], ['Stat points', character.statPoints], ['Talent', character.talent ? this.formatName(character.talent) : '-'], ['Personality', character.personality ? personalityNames[character.personality] : '-'], ['Doubt', (character.doubt ?? 0) + ' / ' + maxDoubt], ['Nation', character.nation ? nationNames[character.nation] : '-'], ['Next class change', this.classChangeStatus(character)]]),
             this.createSection('Attributes', [['HP', attributes.maxHealt], ['AP', attributes.maxActionPoints], ['Ms', attributes.moveRange], ...(equippedActions(character).some(action => action.concentration) ? [['Concentration', attributes.maxConcentration] as [string, number]] : [])]),
             this.createTraitsSection(character),
+            this.createEngravingSection(character),
             this.createStatsSection(character),
             this.createEquipmentSection(character),
             this.createBondsSection(character),
@@ -1508,6 +1588,12 @@ export class Lobby {
         if (!needs)
             return 'No further class change'
         return needs.length ? 'Needs ' + needs.join(', ') : 'Ready'
+    }
+
+    private createEngravingSection(character: Character) {
+        const section = this.createSection('Engraving', [[character.engraving ? engravings[character.engraving].name : 'Empty slot', engravingText(character)]])
+        section.classList.add('sheetActions')
+        return section
     }
 
     private createBondsSection(character: Character) {

@@ -9,6 +9,7 @@ import { rollTraits } from "./trait"
 import { randomPersonality } from "./bark"
 import { randomHeroName, takenNames } from "./heroName"
 import type { BondType } from "./bond"
+import { EngravingKey, foundFragments } from "./engraving"
 
 const saveKey = "miniGameSave"
 const saveVersion = 1
@@ -32,6 +33,7 @@ export interface SaveData {
     consumables?: Partial<Record<Drug, number>>,
     bonds?: Record<string, number>,
     bondTypes?: Record<string, BondType>,
+    fragments?: Partial<Record<EngravingKey, number>>,
 }
 
 export interface ResearchState {
@@ -85,15 +87,16 @@ export function loadSave(): SaveData {
                 inventory.push(character.equipment.weapon!)
                 character.equipment.weapon = undefined
             }
-            const loaded: SaveData = { roster, summons: data.summons ?? 0, inventory, unlockedLevels: migrateUnlockedLevels(data), lastTeam: data.lastTeam ?? [], memorial, resources: { ...emptyResources(), ...data.resources }, harvest: data.harvest ?? {}, researchers: data.researchers ?? [], research: { progress: 0, done: [], ...data.research }, consumables: data.consumables ?? {}, bonds: data.bonds ?? {}, bondTypes: data.bondTypes ?? {} }
-            if (unwieldable.length || data.roster.some((stored: Character) => !stored.name || !stored.traits || !stored.personality || !stored.nation || !stored.origin))
+            const unlockedLevels = migrateUnlockedLevels(data)
+            const loaded: SaveData = { roster, summons: data.summons ?? 0, inventory, unlockedLevels, lastTeam: data.lastTeam ?? [], memorial, resources: { ...emptyResources(), ...data.resources }, harvest: data.harvest ?? {}, researchers: data.researchers ?? [], research: { progress: 0, done: [], ...data.research }, consumables: data.consumables ?? {}, bonds: data.bonds ?? {}, bondTypes: data.bondTypes ?? {}, fragments: data.fragments ?? foundFragments(roster, unlockedLevels) }
+            if (unwieldable.length || !data.fragments || data.roster.some((stored: Character) => !stored.name || !stored.traits || !stored.personality || !stored.nation || !stored.origin))
                 writeSave(loaded)
             return loaded
         }
     } catch (error) {
         console.warn("Save could not be loaded", error)
     }
-    return { roster: [], summons: 0, inventory: [], unlockedLevels: 1, lastTeam: [], memorial: [], resources: emptyResources(), harvest: {}, researchers: [], research: { progress: 0, done: [] } }
+    return { roster: [], summons: 0, inventory: [], unlockedLevels: 1, lastTeam: [], memorial: [], resources: emptyResources(), harvest: {}, researchers: [], research: { progress: 0, done: [] }, fragments: {} }
 }
 
 function migrateUnlockedLevels(data: { unlockedLevels?: number, levelLayout?: number }) {

@@ -1012,6 +1012,14 @@ body.targeting canvas{
   background-color: #232733;
 }
 
+.engravingEffect{
+  color: #8FD3B0;
+}
+
+.engravingPrice{
+  color: #ff7b6b;
+}
+
 .memorialStone{
   display: flex;
   flex-direction: column;
