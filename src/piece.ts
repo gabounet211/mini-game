@@ -7,6 +7,8 @@ import { characterClasses, undeadBonus } from "./characterClass";
 import { channelConcentration, equippedStats, ItemPower, itemPowers, lifeOnKillHeal, thornsShare } from "./items";
 import { equippedActions } from "./skill";
 import type { Drug } from "./drug";
+import type { Grid } from "./grid";
+import { hasTrait, revealTrait, traitAttributes, traitResistance } from "./trait";
 import { burnDamage, effectStatChanges, EffectKind, harmfulEffects, poisonDamage, StatusEffect } from "./effect";
 
 const walkSpeed = 1.5
@@ -92,6 +94,13 @@ export class Piece {
     bonds: Record<string, number> = {}
     private affected = new Set<Piece>()
     drugUsed?: Drug
+    grid?: Grid
+    revealedTraits = new Set<string>()
+    lastEnemy?: Piece
+    attacked = false
+    moved = false
+    turnsPlayed = 0
+    bonusActionPoints = 0
 
     private currentHealt: number
     private mixer: AnimationMixer
@@ -106,7 +115,7 @@ export class Piece {
         this.baseStats = equippedStats(character)
         this.powers = new Set(itemPowers(character))
         this.stats = { ...this.baseStats }
-        const attributes = deriveAttributes(this.stats)
+        const attributes = traitAttributes(deriveAttributes(this.stats), character)
         this.maxHealt = config.maxHealt ?? attributes.maxHealt
         this.maxActionPoints = attributes.maxActionPoints
         this.moveRange = config.moveRange ?? attributes.moveRange
@@ -117,7 +126,8 @@ export class Piece {
         this.slaysUndead = !!characterClass?.slaysUndead
         this.invulnerable = !!config.invulnerable
         this.currentHealt = this.maxHealt
-        this.actionPoints = this.maxActionPoints
+        this.bonusActionPoints = hasTrait(character, "earlyBird") ? 1 : 0
+        this.actionPoints = this.maxActionPoints + this.bonusActionPoints
         this.movePoints = this.moveRange
         this.maxConcentration = attributes.maxConcentration
         this.concentration = this.maxConcentration
@@ -244,6 +254,10 @@ export class Piece {
             return false
         if (this.config.undead && effect.kind === "willpowerDown")
             return false
+        if (hostile && effect.kind === "willpowerDown" && hasTrait(this.character, "stubborn")) {
+            revealTrait(this, "stubborn")
+            return false
+        }
         const current = this.effects.find(other => other.kind === effect.kind)
         if (effect.kind === "poison" && current)
             effect = { ...effect, amount: Math.max(current.amount, effect.amount), turns: Math.max(current.turns, effect.turns) }
@@ -273,14 +287,17 @@ export class Piece {
         const gainedActionPoints = this.maxActionPoints === undefined || this.hasEffect("stun") ? 0 : Math.max(0, attributes.maxActionPoints - this.maxActionPoints)
         this.maxActionPoints = attributes.maxActionPoints
         if (this.actionPoints !== undefined)
-            this.actionPoints = Math.min(this.maxActionPoints, this.actionPoints + gainedActionPoints)
+            this.actionPoints = Math.min(this.maxActionPoints + this.bonusActionPoints, this.actionPoints + gainedActionPoints)
         this.maxConcentration = attributes.maxConcentration
         this.concentration = Math.min(this.concentration, this.maxConcentration)
     }
 
     startOwnTurn(concentrationRegen: number) {
         const stunned = this.hasEffect("stun")
-        this.actionPoints = stunned ? 0 : this.maxActionPoints
+        this.attacked = false
+        this.moved = false
+        this.bonusActionPoints = !this.turnsPlayed && hasTrait(this.character, "earlyBird") ? 1 : 0
+        this.actionPoints = stunned ? 0 : this.maxActionPoints + this.bonusActionPoints
         this.movePoints = stunned || this.hasEffect("root") ? 0 : Math.max(0, this.moveRange - this.effectAmount("slow"))
         this.concentration = Math.min(this.maxConcentration, this.concentration + concentrationRegen)
         if (this.hasEffect("burn"))
@@ -290,6 +307,8 @@ export class Piece {
     }
 
     endOwnTurn() {
+        this.turnsPlayed++
+        this.bonusActionPoints = 0
         for (const [action, turns] of this.cooldowns) {
             if (!this.usedThisTurn.has(action))
                 this.cooldowns.set(action, Math.max(0, turns - 1))
@@ -310,6 +329,11 @@ export class Piece {
 
     heal(amount: number, healer?: Piece) {
         const before = this.healt
+        if (amount > 1 && hasTrait(this.character, "stubborn")) {
+            amount--
+            if (before < this.maxHealt)
+                revealTrait(this, "stubborn")
+        }
         this.healt = Math.min(this.maxHealt, this.healt + amount)
         if (healer)
             healer.healingDone += Math.max(0, this.healt - before)
@@ -329,11 +353,14 @@ export class Piece {
         if (direct && this.config.undead && attacker?.slaysUndead)
             amount += undeadBonus
         this.lastAttacker = attacker
+        if (direct && attacker && attacker.player !== this.player)
+            this.lastEnemy = attacker
         if (direct) {
             this.lastSkill = attacker?.activeSkill
             attacker?.noteAffected(this)
         }
-        const damage = Math.max(1, amount - damageReduction(this.stats, kind))
+        const stats = kind === "physical" ? { ...this.stats, resistance: this.stats.resistance + traitResistance(this) } : this.stats
+        const damage = Math.max(1, amount - damageReduction(stats, kind))
         if (attacker && attacker.player !== this.player)
             attacker.damageDealt += Math.min(damage, Math.max(0, this.healt))
         this.healt -= damage
@@ -374,6 +401,10 @@ export class Piece {
             return
         if (this.concentration <= 0 || concentrationRoll.next() >= concentrationBreakChance(this.stats))
             return
+        if (hasTrait(this.character, "coolHead")) {
+            revealTrait(this, "coolHead")
+            return
+        }
         const lost = Math.min(this.concentration, concentrationBreakLoss)
         this.concentration -= lost
         concentrationBreakEvent.notify(this, lost)

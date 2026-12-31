@@ -1,4 +1,5 @@
 import { nameWithClass } from "./heroName"
+import { traitRows, traits } from "./trait"
 import { Action, canUse, describeAction, spendAction } from "./action"
 import { objectiveText } from "./endCondition"
 import { Game } from "./game"
@@ -29,6 +30,8 @@ export class Ui {
     private inspected: Piece | undefined
     private endScreen = document.createElement('div')
     private turnBanner = document.createElement('div')
+    private traitBanner = document.createElement('div')
+    private traitReveals: string[] = []
     private objective = document.createElement('div')
     private actionButtonsByAction = new Map<Action, HTMLButtonElement>()
     private bannerTimeout: number | undefined
@@ -58,7 +61,8 @@ export class Ui {
         document.body.append(this.endScreen)
 
         this.turnBanner.id = 'turnBanner'
-        document.body.append(this.turnBanner)
+        this.traitBanner.id = 'traitBanner'
+        document.body.append(this.turnBanner, this.traitBanner)
 
         this.objective.id = 'objective'
         document.body.append(this.objective)
@@ -128,6 +132,7 @@ export class Ui {
         this.sheetName.textContent = this.pieceTitle(piece) + ' (' + piece.character.rarity + ')'
         this.sheetDetails.replaceChildren(
             this.createSection('Attributes', [...(piece.effects.length ? [['Effects', piece.effects.map(describeEffect).join(', ')] as [string, string]] : []), ['Level', piece.character.level], ['Talent', piece.character.talent ? this.formatName(piece.character.talent) : '-'], ['Ms', piece.movePoints + ' / ' + piece.moveRange]]),
+            ...(piece.player && piece.character.traits ? [this.createSection('Traits', traitRows(piece.character, piece.revealedTraits), 'sheetActions')] : []),
             this.createSection('Stats', Object.entries(piece.stats).map(([name, value]) => [this.formatName(name), value]), 'sheetGrid'),
             this.createSection('Equipment', [['Weapon', (piece.character.equipment.weapon ? itemName(piece.character.equipment.weapon) : '-')], ['Armor', (piece.character.equipment.armor ? itemName(piece.character.equipment.armor) : '-')], ['Jewelry', (piece.character.equipment.jewelry ? itemName(piece.character.equipment.jewelry) : '-')]]),
             this.createSection('Actions', [...(piece.inspiresAllies ? [['Inspire allies', '+1 damage'] as [string, string]] : []), ...(piece.slaysUndead ? [['Slays undead', '+' + undeadBonus + ' damage'] as [string, string]] : []), ...(piece.config.undead ? [['Undead', 'no doubt: ignores willpower loss'] as [string, string]] : []), ...(piece.invulnerable ? [['Undying', 'cannot lose HP'] as [string, string]] : []), ...(piece.config.phylactery ? [['Phylactery', 'the lich cannot lose HP while it stands'] as [string, string]] : []), ...(piece.config.lich ? [['Lich', 'raises the fallen dead, willpower -' + willDrain + ' to heroes within ' + willAuraSize + ' cells'] as [string, string]] : []), ...piece.actions.map(action => [this.formatName(action.name), describeAction(action)] as [string, string])], 'sheetActions'),
@@ -244,6 +249,25 @@ export class Ui {
         this.turnBanner.classList.add('visible')
         clearTimeout(this.bannerTimeout)
         this.bannerTimeout = window.setTimeout(() => this.turnBanner.classList.remove('visible'), 1500)
+    }
+
+    announceTrait(piece: Piece, key: string) {
+        this.traitReveals.push(piece.name + ' ' + traits[key].phrase + '!')
+        if (this.traitReveals.length === 1)
+            this.showNextTrait()
+        if (this.inspected === piece)
+            this.showSheet(piece)
+    }
+
+    private showNextTrait() {
+        this.traitBanner.classList.toggle('visible', !!this.traitReveals.length)
+        if (!this.traitReveals.length)
+            return
+        this.traitBanner.textContent = this.traitReveals[0]
+        setTimeout(() => {
+            this.traitReveals.shift()
+            this.showNextTrait()
+        }, 2200)
     }
 
     setActionsVisible(visible: boolean) {

@@ -3,6 +3,7 @@ import { Rarity, rarityBudget, rollStats, statNames, Stats, StatWeights } from "
 import { initSkills, KnownSkill } from "./skill"
 import { Nation, randomNation } from "./nation"
 import { randomHeroName } from "./heroName"
+import { HeroTrait, rollTraits } from "./trait"
 
 export interface Equipment {
     weapon?: string,
@@ -31,6 +32,8 @@ export interface Character {
     injured?: number,
     nation?: Nation,
     origin?: string,
+    traits?: HeroTrait[],
+    combats?: number,
 }
 
 export function createId() {
@@ -108,6 +111,7 @@ export function createHero(entity: string, rarity = rollRarity(), random = Math.
         origin: characterClass,
         nation,
         talent,
+        traits: rollTraits(rarity, random),
         stats: rollStats(rarityBudget[rarity], weights, random),
         level: 1,
         experience: 0,

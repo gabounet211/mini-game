@@ -18,6 +18,7 @@ import { conditionText } from "./awakening"
 import { bondDamage, bondKey, bondLevel, bondLevelBetween, bondThresholds, sameNation } from "./bond"
 import { nationNames } from "./nation"
 import { nameWithClass, takenNames } from "./heroName"
+import { isLateBloomer, traitAttributes, traitRows } from "./trait"
 import { brewDrug, drugInfo, drugs, drugStock } from "./drug"
 import { isMemoryUnlocked, memoryTexts, memoryUnlocks, memoryUnlockText, unlockedMemoryCount } from "./memory"
 
@@ -620,7 +621,7 @@ export class Lobby {
         ritual.className = 'companyColumn'
         const intro = document.createElement('div')
         intro.className = 'heroDetails'
-        intro.textContent = 'Sacrifice a hero to give all its experience (+' + sacrificeExperience + ' bonus) to another hero. Its equipment returns to the inventory.'
+        intro.textContent = 'Sacrifice a hero to give half its experience (+' + sacrificeExperience + ' bonus) to another hero. Its equipment returns to the inventory.'
 
         const sacrifice = this.sacrifice
         const receiver = this.receiver
@@ -1361,7 +1362,7 @@ export class Lobby {
             slot.className = 'teamSlot' + (character ? ' filled' : '')
             slot.disabled = !character
             if (character) {
-                const attributes = deriveAttributes(equippedStats(character))
+                const attributes = traitAttributes(deriveAttributes(equippedStats(character)), character, true)
                 const name = document.createElement('span')
                 name.className = 'plaqueName'
                 name.textContent = this.heroLabel(character)
@@ -1428,7 +1429,7 @@ export class Lobby {
             this.render()
         })
 
-        const attributes = deriveAttributes(equippedStats(character))
+        const attributes = traitAttributes(deriveAttributes(equippedStats(character)), character, true)
         const name = document.createElement('span')
         name.className = 'plaqueName'
         name.textContent = this.heroLabel(character)
@@ -1470,7 +1471,7 @@ export class Lobby {
         if (!character)
             return
         const characterClass = character.characterClass ? characterClasses[character.characterClass] : undefined
-        const attributes = deriveAttributes(equippedStats(character))
+        const attributes = traitAttributes(deriveAttributes(equippedStats(character)), character, true)
         const title = document.createElement('div')
         title.className = 'lobbyTitle'
         title.textContent = nameWithClass(character.name, characterClass?.name ?? character.entity) + ' (' + character.rarity + ')' + (characterClass ? ' · Tier ' + characterClass.tier : '')
@@ -1479,8 +1480,9 @@ export class Lobby {
         closeButton.addEventListener('click', () => this.showDetails(undefined))
         this.details.replaceChildren(
             title,
-            this.createSection('Progress', [['Level', character.level], ['Experience', character.experience + '/' + experienceToNextLevel(character.level, character.rarity)], ['Stat points', character.statPoints], ['Talent', character.talent ? this.formatName(character.talent) : '-'], ['Nation', character.nation ? nationNames[character.nation] : '-'], ['Next class change', this.classChangeStatus(character)]]),
+            this.createSection('Progress', [['Level', character.level], ['Experience', character.experience + '/' + experienceToNextLevel(character.level, character.rarity, isLateBloomer(character))], ['Stat points', character.statPoints], ['Talent', character.talent ? this.formatName(character.talent) : '-'], ['Nation', character.nation ? nationNames[character.nation] : '-'], ['Next class change', this.classChangeStatus(character)]]),
             this.createSection('Attributes', [['HP', attributes.maxHealt], ['AP', attributes.maxActionPoints], ['Ms', attributes.moveRange], ...(equippedActions(character).some(action => action.concentration) ? [['Concentration', attributes.maxConcentration] as [string, number]] : [])]),
+            this.createSection('Traits', traitRows(character)),
             this.createStatsSection(character),
             this.createEquipmentSection(character),
             this.createBondsSection(character),

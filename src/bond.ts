@@ -2,6 +2,7 @@ import type { Game } from "./game"
 import type { Piece } from "./piece"
 import type { SaveData } from "./save"
 import type { Character } from "./character"
+import { hasTrait } from "./trait"
 
 export const bondThresholds = [5, 15]
 export const bondDamage = 1
@@ -51,7 +52,7 @@ export function applyBonds(save: SaveData, heroes: Piece[], name: (character: Ch
 export function bondBonus(game: Game, user: Piece) {
     const grid = game?.gameLogic?.grid
     const from = grid?.getPosition(user)
-    if (!grid || !from)
+    if (!grid || !from || hasTrait(user.character, "loner"))
         return 0
     let best = 0
     for (const ally of grid.getPieces(user.player)) {
