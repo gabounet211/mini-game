@@ -1548,7 +1548,8 @@ export class Lobby {
     }
 
     private createTraitsSection(character: Character) {
-        const section = this.createSection('Traits · ' + activeDeeds(character).length + ' / ' + traitSlots(character) + ' earned', traitRows(character))
+        const section = this.createSection('Traits · ' + activeDeeds(character).length + ' / ' + traitSlots(character) + ' earned slots', traitRows(character))
+        section.classList.add('sheetActions')
         const rows = section.querySelectorAll('.sheetRow')
         character.traits?.forEach((trait, index) => {
             if (trait.origin !== "deed")
