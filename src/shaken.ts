@@ -58,6 +58,7 @@ export function companionCell(piece: Piece, game: Game) {
 
 export async function playShakenTurn(piece: Piece, game: Game) {
     const personality = piece.character.personality ?? "gentle"
+    piece.doubt = doubtAfterShaken
     try {
         const cell = personality === "wary" ? fleeCell(piece, game) : personality === "loyal" ? companionCell(piece, game) : undefined
         const from = game.gameLogic.grid.getPosition(piece)

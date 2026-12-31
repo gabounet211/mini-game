@@ -127,6 +127,16 @@ describe("a shaken hero", () => {
         expect(enemy.healt).toBe(enemy.maxHealt)
     })
 
+    it("is already calmer if its last blow ends the battle", async () => {
+        const user = shaken("fiery"), enemy = piece(false)
+        const game = setup([[4, 4, user], [4, 5, enemy]])
+        const doubts: number[] = []
+        user.wait = async () => void doubts.push(user.doubt)
+        await playShakenTurn(user, game)
+        expect(doubts.length).toBeGreaterThan(0)
+        expect(new Set(doubts)).toEqual(new Set([6]))
+    })
+
     it("never uses an attack that hits allies", async () => {
         const user = shaken("fiery"), ally = piece(true), enemy = piece(false)
         user.actions = [areaAction("shower", 1, 3, {}, { shape: { kind: "square", size: 2 }, damage: "physical", friendlyFire: true })]

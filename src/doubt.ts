@@ -59,9 +59,12 @@ export function testDoubt(piece: Piece): "resolve" | "shaken" | undefined {
         piece.shaken = true
         return "shaken"
     }
+    const stunned = piece.hasEffect("stun")
     piece.cureEffects()
     piece.healt = Math.min(piece.maxHealt, piece.healt + Math.ceil(piece.maxHealt / 2))
     piece.actionPoints = Math.max(piece.actionPoints, piece.maxActionPoints + piece.bonusActionPoints)
+    if (stunned)
+        piece.standAlone()
     piece.movePoints = piece.moveRange
     piece.doubt = 0
     piece.foundResolve = true
