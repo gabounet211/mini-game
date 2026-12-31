@@ -19,6 +19,7 @@ import { bondDamage, bondKey, bondLevel, bondLevelBetween, bondThresholds, sameN
 import { nationNames } from "./nation"
 import { fullName, nameWithClass, takenNames } from "./heroName"
 import { activeDeeds, toggleDeed, traitSlots } from "./deed"
+import { personalityNames } from "./bark"
 import { isLateBloomer, traitAttributes, traitRows } from "./trait"
 import { brewDrug, drugInfo, drugs, drugStock } from "./drug"
 import { isMemoryUnlocked, memoryTexts, memoryUnlocks, memoryUnlockText, unlockedMemoryCount } from "./memory"
@@ -1481,7 +1482,7 @@ export class Lobby {
         closeButton.addEventListener('click', () => this.showDetails(undefined))
         this.details.replaceChildren(
             title,
-            this.createSection('Progress', [['Level', character.level], ['Experience', character.experience + '/' + experienceToNextLevel(character.level, character.rarity, isLateBloomer(character))], ['Stat points', character.statPoints], ['Talent', character.talent ? this.formatName(character.talent) : '-'], ['Nation', character.nation ? nationNames[character.nation] : '-'], ['Next class change', this.classChangeStatus(character)]]),
+            this.createSection('Progress', [['Level', character.level], ['Experience', character.experience + '/' + experienceToNextLevel(character.level, character.rarity, isLateBloomer(character))], ['Stat points', character.statPoints], ['Talent', character.talent ? this.formatName(character.talent) : '-'], ['Personality', character.personality ? personalityNames[character.personality] : '-'], ['Nation', character.nation ? nationNames[character.nation] : '-'], ['Next class change', this.classChangeStatus(character)]]),
             this.createSection('Attributes', [['HP', attributes.maxHealt], ['AP', attributes.maxActionPoints], ['Ms', attributes.moveRange], ...(equippedActions(character).some(action => action.concentration) ? [['Concentration', attributes.maxConcentration] as [string, number]] : [])]),
             this.createTraitsSection(character),
             this.createStatsSection(character),
