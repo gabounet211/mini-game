@@ -1,4 +1,4 @@
-import { nameWithClass } from "./heroName"
+import { fullName, nameWithClass } from "./heroName"
 import { traitRows, traits } from "./trait"
 import { Action, canUse, describeAction, spendAction } from "./action"
 import { objectiveText } from "./endCondition"
@@ -129,7 +129,7 @@ export class Ui {
         this.sheet.style.display = piece ? 'flex' : 'none'
         if (!piece)
             return
-        this.sheetName.textContent = this.pieceTitle(piece) + ' (' + piece.character.rarity + ')'
+        this.sheetName.textContent = this.pieceTitle(piece, fullName(piece.character)) + ' (' + piece.character.rarity + ')'
         this.sheetDetails.replaceChildren(
             this.createSection('Attributes', [...(piece.effects.length ? [['Effects', piece.effects.map(describeEffect).join(', ')] as [string, string]] : []), ['Level', piece.character.level], ['Talent', piece.character.talent ? this.formatName(piece.character.talent) : '-'], ['Ms', piece.movePoints + ' / ' + piece.moveRange]]),
             ...(piece.player && piece.character.traits ? [this.createSection('Traits', traitRows(piece.character, piece.revealedTraits), 'sheetActions')] : []),
@@ -200,9 +200,9 @@ export class Ui {
         }
     }
 
-    private pieceTitle(piece: Piece) {
+    private pieceTitle(piece: Piece, name = piece.character.name) {
         const characterClass = piece.character.characterClass
-        return piece.character.name && characterClass ? nameWithClass(piece.character.name, characterClasses[characterClass].name) : piece.name
+        return name && characterClass ? nameWithClass(name, characterClasses[characterClass].name) : piece.name
     }
 
     private createCard(piece: Piece) {

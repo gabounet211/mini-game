@@ -3,6 +3,7 @@ import { Rarity, rarityBudget, rollStats, statNames, Stats, StatWeights } from "
 import { initSkills, KnownSkill } from "./skill"
 import { Nation, randomNation } from "./nation"
 import { randomHeroName } from "./heroName"
+import type { Deed } from "./deed"
 import { HeroTrait, rollTraits } from "./trait"
 
 export interface Equipment {
@@ -14,6 +15,7 @@ export interface Equipment {
 export interface Character {
     id: string,
     name?: string,
+    nickname?: string,
     entity: string,
     rarity: Rarity,
     characterClass?: string,
@@ -34,6 +36,7 @@ export interface Character {
     origin?: string,
     traits?: HeroTrait[],
     combats?: number,
+    deeds?: Partial<Record<Deed, number>>,
 }
 
 export function createId() {

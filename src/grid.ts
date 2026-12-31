@@ -120,6 +120,9 @@ export class Grid {
             if (cell instanceof Piece && cell.healt <= 0) {
                 if (cell.lastAttacker && cell.lastAttacker.player !== cell.player) {
                     cell.lastAttacker.kills++
+                    const race = cell.config.race
+                    if (race)
+                        cell.lastAttacker.raceKills[race] = (cell.lastAttacker.raceKills[race] ?? 0) + 1
                     cell.lastAttacker.onKill()
                     if (cell.lastSkill)
                         cell.lastAttacker.skillRecord(cell.lastSkill).kills++

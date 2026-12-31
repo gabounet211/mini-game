@@ -8,7 +8,7 @@ import { channelConcentration, equippedStats, ItemPower, itemPowers, lifeOnKillH
 import { equippedActions } from "./skill";
 import type { Drug } from "./drug";
 import type { Grid } from "./grid";
-import { hasTrait, revealTrait, traitAttributes, traitResistance } from "./trait";
+import { hasTrait, revealTrait, toleratedDamage, traitAttributes, traitResistance } from "./trait";
 import { burnDamage, effectStatChanges, EffectKind, harmfulEffects, poisonDamage, StatusEffect } from "./effect";
 
 const walkSpeed = 1.5
@@ -26,6 +26,8 @@ export function concentrationBreakChance(stats: Stats) {
     return Math.max(0, concentrationBreakBaseChance - stats.willpower * concentrationBreakPerWillpower)
 }
 
+export type Race = "goblin" | "bandit" | "undead"
+
 export interface PieceConfig {
     obj: Object3D,
     name: string,
@@ -40,6 +42,8 @@ export interface PieceConfig {
     npc ?: boolean,
     champion ?: boolean,
     undead ?: boolean,
+    race ?: Race,
+    miniBoss ?: boolean,
     invulnerable ?: boolean,
     lich ?: boolean,
     phylactery ?: boolean,
@@ -98,6 +102,8 @@ export class Piece {
     revealedTraits = new Set<string>()
     lastEnemy?: Piece
     attacked = false
+    struck = false
+    raceKills: Partial<Record<Race, number>> = {}
     rested = false
     moved = false
     turnsPlayed = 0
@@ -300,16 +306,42 @@ export class Piece {
         this.actionPoints = stunned ? 0 : this.maxActionPoints + this.bonusActionPoints
         this.movePoints = stunned || this.hasEffect("root") ? 0 : Math.max(0, this.moveRange - this.effectAmount("slow"))
         this.concentration = Math.min(this.maxConcentration, this.concentration + concentrationRegen)
-        if (this.hasEffect("burn"))
-            this.takeDamage(burnDamage, "magic", this.lastAttacker, false)
-        if (this.hasEffect("poison"))
-            this.takeDamage(poisonDamage * Math.max(1, this.effectAmount("poison")), "pure", this.lastAttacker, false)
+        const burn = this.hasEffect("burn") ? toleratedDamage(this.character, burnDamage) : 0
+        const poison = this.hasEffect("poison") ? toleratedDamage(this.character, poisonDamage * Math.max(1, this.effectAmount("poison"))) : 0
+        if (burn > 0)
+            this.takeDamage(burn, "magic", this.lastAttacker, false)
+        if (poison > 0)
+            this.takeDamage(poison, "pure", this.lastAttacker, false)
+    }
+
+    standAlone() {
+        if (this.hasEffect("stun") || !this.isLastStanding())
+            return
+        this.bonusActionPoints++
+        this.actionPoints++
+    }
+
+    private isLastStanding() {
+        const isHero = (piece: Piece) => piece !== this && piece.player === this.player && !piece.config.npc
+        return !!this.grid && hasTrait(this.character, "lastOneStanding")
+            && this.grid.fallen.some(isHero)
+            && !this.grid.getPieces(this.player).some(ally => isHero(ally) && ally.healt > 0)
+    }
+
+    private shortenHarm() {
+        const harm = this.effects.find(effect => harmfulEffects.includes(effect.kind))
+        if (!harm)
+            return
+        harm.turns--
+        this.effects = this.effects.filter(effect => effect.turns > 0)
+        this.refreshStats()
     }
 
     endOwnTurn() {
         this.turnsPlayed++
         this.rested = !this.attacked
         this.attacked = false
+        this.struck = false
         this.bonusActionPoints = 0
         for (const [action, turns] of this.cooldowns) {
             if (!this.usedThisTurn.has(action))
@@ -341,6 +373,8 @@ export class Piece {
             healer.healingDone += Math.max(0, this.healt - before)
         if (healer?.activeSkill)
             healer.skillRecord(healer.activeSkill).healing += Math.max(0, this.healt - before)
+        if (hasTrait(healer?.character, "mender"))
+            this.shortenHarm()
     }
 
     takeDamage(amount: number, kind: DamageKind, attacker?: Piece, direct = true) {

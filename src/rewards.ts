@@ -1,7 +1,7 @@
 import { Character } from "./character"
 import { Rarity } from "./stats"
 import { characterClasses } from "./characterClass"
-import { Piece } from "./piece"
+import { Piece, PieceConfig } from "./piece"
 import { loadSave, SaveData, writeSave } from "./save"
 import { addMastery, awakeningHealt, baseSkill, formatSkillName, skillPointsPerLevel, tryAwakening } from "./skill"
 import { conditionMet, conditionText } from "./awakening"
@@ -12,6 +12,7 @@ import { applyHarvest, Material, resourceNames } from "./base"
 import { applyResearch } from "./research"
 import { applyDrugUse } from "./drug"
 import { unlockedMemoryCount } from "./memory"
+import { applyDeeds } from "./deed"
 import { applyTraits, isLateBloomer, lateBloomerExperience, lateBloomerLevel, lateBloomerPoints } from "./trait"
 
 export const killExperience = 6
@@ -65,7 +66,7 @@ export function applyCasualties(save: SaveData, heroes: Piece[], levelKey: strin
         }
         save.roster.splice(save.roster.indexOf(character), 1)
         save.lastTeam = save.lastTeam.filter(id => id !== character.id)
-        save.memorial.push({ name: characterName(character), characterClass: character.name ? character.characterClass : undefined, level: character.level, levelTitle: levels.getLevel(levelKey).title, origin: character.origin, nation: character.nation, memories: unlockedMemoryCount(character) })
+        save.memorial.push({ name: characterName(character), nickname: character.nickname, characterClass: character.name ? character.characterClass : undefined, level: character.level, levelTitle: levels.getLevel(levelKey).title, origin: character.origin, nation: character.nation, memories: unlockedMemoryCount(character) })
         lines.push(characterName(character) + ' has fallen. Their equipment returns to the inventory.')
     }
     if (save.roster.length && save.roster.every(character => character.injured)) {
@@ -194,9 +195,15 @@ export function applyAwakening(save: SaveData, heroes: Piece[]) {
     return lines
 }
 
+function battleOf(levelKey: string, won: boolean) {
+    const level = levels.getLevel(levelKey)
+    const entities: Record<string, PieceConfig> = levels.entities
+    return { level: level.title, won, protects: level.entities.some(([, , entity, player]) => player && entities[entity].npc) }
+}
+
 export function grantDefeatResults(heroes: Piece[], levelKey: string) {
     const save = loadSave()
-    const lines = [...applyHarvest(save, heroes.map(hero => hero.character.id)), ...applyResearch(save, heroes.map(hero => hero.character.id)), ...applyCasualties(save, heroes, levelKey), ...applyMastery(save, heroes), ...applyMvp(save, heroes), ...applyAwakening(save, heroes), ...applyBonds(save, heroes, characterName), ...applyTraits(save, heroes, false, characterName)]
+    const lines = [...applyHarvest(save, heroes.map(hero => hero.character.id)), ...applyResearch(save, heroes.map(hero => hero.character.id)), ...applyCasualties(save, heroes, levelKey), ...applyMastery(save, heroes), ...applyMvp(save, heroes), ...applyAwakening(save, heroes), ...applyBonds(save, heroes, characterName), ...applyTraits(save, heroes, false, characterName), ...applyDeeds(save, heroes, battleOf(levelKey, false), characterName)]
     applyDrugUse(save, heroes)
     for (const hero of heroes) {
         const character = save.roster.find(candidate => candidate.id === hero.character.id)
@@ -216,7 +223,7 @@ export function applyMaterials(save: SaveData, levelKey: string) {
 
 export function grantVictoryRewards(heroes: Piece[], levelKey: string) {
     const save = loadSave()
-    const lines = [...applyHarvest(save, heroes.map(hero => hero.character.id)), ...applyResearch(save, heroes.map(hero => hero.character.id)), ...applyCasualties(save, heroes, levelKey), ...applyMastery(save, heroes), ...applyMvp(save, heroes), ...applyAwakening(save, heroes), ...applyBonds(save, heroes, characterName), ...applyTraits(save, heroes, true, characterName)]
+    const lines = [...applyHarvest(save, heroes.map(hero => hero.character.id)), ...applyResearch(save, heroes.map(hero => hero.character.id)), ...applyCasualties(save, heroes, levelKey), ...applyMastery(save, heroes), ...applyMvp(save, heroes), ...applyAwakening(save, heroes), ...applyBonds(save, heroes, characterName), ...applyTraits(save, heroes, true, characterName), ...applyDeeds(save, heroes, battleOf(levelKey, true), characterName)]
     applyDrugUse(save, heroes)
     const keys = levels.keys()
     const nextUnlocked = Math.min(keys.length, keys.indexOf(levelKey) + 2)

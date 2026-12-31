@@ -8,7 +8,7 @@ import { AreaShape, areaCells, piecesInArea } from "./area"
 import { Vector2 } from "three"
 import type { AwakeningCondition } from "./awakening"
 import { bondBonus } from "./bond"
-import { revealTrait, rollCritical, traitDamage } from "./trait"
+import { maxPassiveDamage, revealTrait, rollCritical, traitDamage } from "./trait"
 
 
 export interface Action{
@@ -104,7 +104,8 @@ export function describeAction(action: Action) {
 
 export function spendAction(piece: Piece, action: Action) {
     piece.actionPoints -= action.cost
-    if (piece.bonusActionPoints)
+    piece.struck ||= piece.attacked
+    if (piece.bonusActionPoints && !piece.turnsPlayed)
         revealTrait(piece, "earlyBird")
     piece.concentration -= action.concentration ?? 0
     const skill = action.masteryOf ?? action.name
@@ -149,7 +150,7 @@ export function spellComplexity(action: Action) {
 }
 
 export function damageBonus(game: Game, user: Piece, target?: Piece) {
-    return allyBonus(game, user) + bondBonus(game, user) + user.effectAmount("damageUp") + traitDamage(user, target)
+    return allyBonus(game, user) + user.effectAmount("damageUp") + Math.min(maxPassiveDamage, bondBonus(game, user) + traitDamage(user, target))
 }
 
 export function applyEffect(target: Piece, user: Piece, effect?: EffectSpec) {

@@ -82,19 +82,19 @@ championScene.scale.setScalar(0.5)
 championScene.position.x = -0.12 * 0.5
 championModel.add(championScene)
 
-const goblinModel = { obj: characterModel, offset: 0, animations: characterGltf.animations, color: 0x7cc456 }
-const banditModel = { obj: characterModel, offset: 0, animations: characterGltf.animations, color: 0xc0602a }
-const banditLeaderModel = { obj: championModel, offset: 0, animations: characterGltf.animations, color: 0x8a2b1a }
-const goblinAdultModel = { obj: characterModel, offset: 0, animations: characterGltf.animations, color: 0x4f8f35 }
-const goblinChiefModel = { obj: championModel, offset: 0, animations: characterGltf.animations, color: 0x3d7a28 }
-const goblinBruteModel = { obj: championModel, offset: 0, animations: characterGltf.animations, color: 0x4f8f35 }
+const goblinModel = { obj: characterModel, offset: 0, animations: characterGltf.animations, color: 0x7cc456, race: "goblin" as const }
+const banditModel = { obj: characterModel, offset: 0, animations: characterGltf.animations, color: 0xc0602a, race: "bandit" as const }
+const banditLeaderModel = { obj: championModel, offset: 0, animations: characterGltf.animations, color: 0x8a2b1a, race: "bandit" as const }
+const goblinAdultModel = { obj: characterModel, offset: 0, animations: characterGltf.animations, color: 0x4f8f35, race: "goblin" as const }
+const goblinChiefModel = { obj: championModel, offset: 0, animations: characterGltf.animations, color: 0x3d7a28, race: "goblin" as const }
+const goblinBruteModel = { obj: championModel, offset: 0, animations: characterGltf.animations, color: 0x4f8f35, race: "goblin" as const }
 const villagerModel = { obj: characterModel, offset: 0, animations: characterGltf.animations, color: 0xd8b27a }
 const merchantModel = { obj: characterModel, offset: 0, animations: characterGltf.animations, color: 0x6a5acd }
-const zombieModel = { obj: characterModel, offset: 0, animations: characterGltf.animations, color: 0x7a8b5e }
-const skeletonModel = { obj: characterModel, offset: 0, animations: characterGltf.animations, color: 0xd9d2bf }
-const elwenModel = { obj: championModel, offset: 0, animations: characterGltf.animations, color: 0x8e7cc3 }
+const zombieModel = { obj: characterModel, offset: 0, animations: characterGltf.animations, color: 0x7a8b5e, race: "undead" as const }
+const skeletonModel = { obj: characterModel, offset: 0, animations: characterGltf.animations, color: 0xd9d2bf, race: "undead" as const }
+const elwenModel = { obj: championModel, offset: 0, animations: characterGltf.animations, color: 0x8e7cc3, race: "undead" as const }
 const phylacteryModel = { obj: characterModel, offset: 0, animations: characterGltf.animations, color: 0x3b2a5c }
-const forgottenKnightModel = { obj: characterModel, offset: 0, animations: characterGltf.animations, color: 0x5d6673 }
+const forgottenKnightModel = { obj: characterModel, offset: 0, animations: characterGltf.animations, color: 0x5d6673, race: "undead" as const }
 
 export const levels = new Levels(maps, {
     hero: {
@@ -126,6 +126,7 @@ export const levels = new Levels(maps, {
     },
     goblinBrute: {
         name: "Goblin Brute",
+        miniBoss: true,
         rarity: "legendary",
         behavior: goblinBehavior,
         actions: [physicalAttack("bruteSmash", 2, 1, { cooldown: 2, bonusDamage: 2 }, effect("stun", 1)), physicalAttack("goblinSlash", 1, 1)],
@@ -183,6 +184,7 @@ export const levels = new Levels(maps, {
     },
     banditBerserker: {
         name: "Loyal Berserker",
+        miniBoss: true,
         rarity: "legendary",
         characterClass: "berserker",
         behavior: banditBehavior,
@@ -223,6 +225,7 @@ export const levels = new Levels(maps, {
     },
     elwen: {
         name: "Elwen",
+        miniBoss: true,
         rarity: "legendary",
         undead: true,
         invulnerable: true,

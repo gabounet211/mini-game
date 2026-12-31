@@ -1,5 +1,6 @@
 import type { Character, Equipment } from "./character"
 import { statNames, Stats } from "./stats"
+import { hasTrait } from "./trait"
 
 export type ItemSlot = keyof Equipment
 
@@ -130,7 +131,10 @@ export function equipmentBonuses(character: Character) {
 
 export function equippedStats(character: Character): Stats {
     const bonuses = equipmentBonuses(character)
-    return Object.fromEntries(statNames.map(name => [name, character.stats[name] + bonuses[name]])) as unknown as Stats
+    const stats = Object.fromEntries(statNames.map(name => [name, character.stats[name] + bonuses[name]])) as unknown as Stats
+    if (hasTrait(character, "survivorsGuilt"))
+        stats.willpower = Math.max(0, stats.willpower - 1)
+    return stats
 }
 
 export function randomItem(random = Math.random) {
