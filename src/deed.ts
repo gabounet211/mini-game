@@ -1,10 +1,10 @@
 import type { Character } from "./character"
 import type { Piece } from "./piece"
 import type { SaveData } from "./save"
-import { bondLevelBetween } from "./bond"
+import { bondKey, bondLevelBetween, bondThresholds } from "./bond"
 import { characterClasses } from "./characterClass"
 import { awakeningHealt } from "./skill"
-import { traits } from "./trait"
+import { areOpposite, traits } from "./trait"
 
 export type Deed = "woundedCombats" | "closeCalls" | "goblinKills" | "banditKills" | "undeadKills" | "protections" | "healing"
 
@@ -40,11 +40,11 @@ export function traitSlots(character: Character) {
 }
 
 export function activeDeeds(character: Character) {
-    return (character.traits ?? []).filter(trait => trait.origin === "deed" && !trait.aside)
+    return (character.traits ?? []).filter(trait => trait.origin !== "nature" && !trait.aside)
 }
 
 export function toggleDeed(character: Character, key: string) {
-    const trait = character.traits?.find(trait => trait.key === key && trait.origin === "deed")
+    const trait = character.traits?.find(trait => trait.key === key && trait.origin !== "nature")
     if (!trait || (trait.aside && activeDeeds(character).length >= traitSlots(character)))
         return false
     trait.aside = !trait.aside
@@ -112,6 +112,35 @@ export function applyDeeds(save: SaveData, heroes: Piece[], battle: Battle, name
             earn("lastOneStanding")
         if (lost.some(fallen => bondLevelBetween(save.bonds, fallen, character)))
             earn("survivorsGuilt")
+    }
+    return lines
+}
+
+const unteachable = ["lateBloomer", "loner"]
+
+export function teachableTraits(teacher: Character, student: Character) {
+    const known = (student.traits ?? []).map(trait => trait.key)
+    return (teacher.traits ?? [])
+        .filter(trait => trait.origin === "nature" && trait.discovered && !traits[trait.key].flaw && !unteachable.includes(trait.key))
+        .map(trait => trait.key)
+        .filter(key => !known.includes(key) && !known.some(other => areOpposite(key, other)))
+}
+
+export function applyLessons(save: SaveData, heroes: Piece[], name: (character: Character) => string, random = Math.random) {
+    const lines: string[] = []
+    const fighters = heroes.map(hero => save.roster.find(character => character.id === hero.character.id)).filter(character => !!character)
+    for (const student of fighters) {
+        if (student.traits?.some(trait => trait.origin === "bond"))
+            continue
+        const lessons = fighters
+            .filter(teacher => teacher !== student && (save.bonds?.[bondKey(teacher.id, student.id)] ?? 0) >= bondThresholds[1])
+            .flatMap(teacher => teachableTraits(teacher, student).map(key => ({ key, teacher: name(teacher) })))
+        if (!lessons.length)
+            continue
+        const { key, teacher } = lessons[Math.floor(random() * lessons.length)]
+        const aside = activeDeeds(student).length >= traitSlots(student)
+        student.traits = [...student.traits ?? [], { key, origin: "bond", discovered: true, teacher, ...(aside ? { aside } : {}) }]
+        lines.push(name(student) + ' learned ' + traits[key].name + ' from ' + teacher + ' (' + traits[key].text + ')' + (aside ? '. No free trait slot: it is set aside.' : ''))
     }
     return lines
 }

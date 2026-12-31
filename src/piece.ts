@@ -8,6 +8,8 @@ import { channelConcentration, equippedStats, ItemPower, itemPowers, lifeOnKillH
 import { equippedActions } from "./skill";
 import type { Drug } from "./drug";
 import type { Grid } from "./grid";
+import type { BondType } from "./bond";
+import { lifeSaver } from "./reaction";
 import { bark, BarkMoment, barkNearDeath } from "./bark";
 import { hasTrait, revealTrait, toleratedDamage, traitAttributes, traitResistance } from "./trait";
 import { burnDamage, effectStatChanges, EffectKind, harmfulEffects, poisonDamage, StatusEffect } from "./effect";
@@ -97,6 +99,8 @@ export class Piece {
     activeSkill?: string
     skillRecords: Record<string, SkillRecord> = {}
     bonds: Record<string, number> = {}
+    bondTypes: Record<string, BondType> = {}
+    reacted = false
     private affected = new Set<Piece>()
     drugUsed?: Drug
     grid?: Grid
@@ -409,6 +413,12 @@ export class Piece {
         }
         const stats = kind === "physical" ? { ...this.stats, resistance: this.stats.resistance + traitResistance(this) } : this.stats
         const damage = Math.max(1, amount - damageReduction(stats, kind))
+        const saver = direct && attacker && attacker.player !== this.player && this.healt > 0 && damage >= this.healt ? lifeSaver(this, amount, kind) : undefined
+        if (saver) {
+            saver.takeDamage(amount, kind, attacker, false)
+            saver.breakConcentration(attacker)
+            return
+        }
         if (attacker && attacker.player !== this.player)
             attacker.damageDealt += Math.min(damage, Math.max(0, this.healt))
         this.healt -= damage

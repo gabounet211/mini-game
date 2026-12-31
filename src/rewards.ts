@@ -5,14 +5,14 @@ import { Piece, PieceConfig } from "./piece"
 import { loadSave, SaveData, writeSave } from "./save"
 import { addMastery, awakeningHealt, baseSkill, formatSkillName, skillPointsPerLevel, tryAwakening } from "./skill"
 import { conditionMet, conditionText } from "./awakening"
-import { applyBonds } from "./bond"
+import { applyBonds, bondLevelBetween, bondTypeBetween, mentorMastery } from "./bond"
 import { randomItem, itemName, itemSlots } from "./items"
 import { levels } from "./gltf"
 import { applyHarvest, Material, resourceNames } from "./base"
 import { applyResearch } from "./research"
 import { applyDrugUse } from "./drug"
 import { unlockedMemoryCount } from "./memory"
-import { applyDeeds } from "./deed"
+import { applyDeeds, applyLessons } from "./deed"
 import { addDoubt, applyDoubt, mourners, sacrificeDoubt } from "./doubt"
 import { applyTraits, isLateBloomer, lateBloomerExperience, lateBloomerLevel, lateBloomerPoints } from "./trait"
 
@@ -166,6 +166,26 @@ export function applyMvp(save: SaveData, heroes: Piece[]) {
     return lines
 }
 
+export function applyMentoring(save: SaveData, heroes: Piece[]) {
+    const lines: string[] = []
+    const fighters = heroes.map(hero => ({ hero, character: save.roster.find(candidate => candidate.id === hero.character.id) }))
+    for (const { hero, character: student } of fighters) {
+        if (!student)
+            continue
+        const mentors = fighters.map(({ character }) => character).filter(character => !!character && character.level > student.level && bondTypeBetween(save.bondTypes, character, student) === "mentor") as Character[]
+        const mentor = mentors.sort((a, b) => bondLevelBetween(save.bonds, b, student) - bondLevelBetween(save.bonds, a, student))[0]
+        const skills = Object.keys(hero.skillUses).filter(name => student.skills[name])
+        if (!mentor || !skills.length)
+            continue
+        const mastery = bondLevelBetween(save.bonds, mentor, student) * mentorMastery
+        lines.push(characterName(student) + ' learns from ' + characterName(mentor) + ': +' + mastery + ' mastery on each skill used')
+        for (const name of skills)
+            if (addMastery(student, name, mastery))
+                lines.push(characterName(student) + ': ' + formatSkillName(name) + ' reached rank ' + student.skills[name].rank + '!')
+    }
+    return lines
+}
+
 export function awakeningTriggers(hero: Piece) {
     const triggers: string[] = []
     if (hero.healt > 0 && hero.lowestHealt <= awakeningHealt)
@@ -208,7 +228,7 @@ function battleOf(levelKey: string, won: boolean) {
 
 export function grantDefeatResults(heroes: Piece[], levelKey: string) {
     const save = loadSave()
-    const lines = [...applyHarvest(save, heroes.map(hero => hero.character.id)), ...applyResearch(save, heroes.map(hero => hero.character.id)), ...applyCasualties(save, heroes, levelKey), ...applyMastery(save, heroes), ...applyMvp(save, heroes), ...applyAwakening(save, heroes), ...applyBonds(save, heroes, characterName), ...applyDoubt(save, heroes, false, combatMvp(heroes), characterName), ...applyTraits(save, heroes, false, characterName), ...applyDeeds(save, heroes, battleOf(levelKey, false), characterName)]
+    const lines = [...applyHarvest(save, heroes.map(hero => hero.character.id)), ...applyResearch(save, heroes.map(hero => hero.character.id)), ...applyCasualties(save, heroes, levelKey), ...applyMastery(save, heroes), ...applyMvp(save, heroes), ...applyMentoring(save, heroes), ...applyAwakening(save, heroes), ...applyBonds(save, heroes, characterName), ...applyDoubt(save, heroes, false, combatMvp(heroes), characterName), ...applyTraits(save, heroes, false, characterName), ...applyDeeds(save, heroes, battleOf(levelKey, false), characterName), ...applyLessons(save, heroes, characterName)]
     applyDrugUse(save, heroes)
     for (const hero of heroes) {
         const character = save.roster.find(candidate => candidate.id === hero.character.id)
@@ -228,7 +248,7 @@ export function applyMaterials(save: SaveData, levelKey: string) {
 
 export function grantVictoryRewards(heroes: Piece[], levelKey: string) {
     const save = loadSave()
-    const lines = [...applyHarvest(save, heroes.map(hero => hero.character.id)), ...applyResearch(save, heroes.map(hero => hero.character.id)), ...applyCasualties(save, heroes, levelKey), ...applyMastery(save, heroes), ...applyMvp(save, heroes), ...applyAwakening(save, heroes), ...applyBonds(save, heroes, characterName), ...applyDoubt(save, heroes, true, combatMvp(heroes), characterName), ...applyTraits(save, heroes, true, characterName), ...applyDeeds(save, heroes, battleOf(levelKey, true), characterName)]
+    const lines = [...applyHarvest(save, heroes.map(hero => hero.character.id)), ...applyResearch(save, heroes.map(hero => hero.character.id)), ...applyCasualties(save, heroes, levelKey), ...applyMastery(save, heroes), ...applyMvp(save, heroes), ...applyMentoring(save, heroes), ...applyAwakening(save, heroes), ...applyBonds(save, heroes, characterName), ...applyDoubt(save, heroes, true, combatMvp(heroes), characterName), ...applyTraits(save, heroes, true, characterName), ...applyDeeds(save, heroes, battleOf(levelKey, true), characterName), ...applyLessons(save, heroes, characterName)]
     applyDrugUse(save, heroes)
     const keys = levels.keys()
     const nextUnlocked = Math.min(keys.length, keys.indexOf(levelKey) + 2)

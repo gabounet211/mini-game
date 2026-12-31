@@ -12,7 +12,7 @@ import { bark } from "./bark";
 import { combatMvp, grantDefeatResults, grantVictoryRewards } from "./rewards";
 import { Drug, drugAction, drugs, drugStock } from "./drug";
 import { loadSave } from "./save";
-import { heroBonds } from "./bond";
+import { BondType, heroBonds, heroBondTypes } from "./bond";
 import { allEnemiesDefeated, allHeroesDefeated, EndCondition } from "./endCondition";
 
 const STATE = {
@@ -33,6 +33,7 @@ export class GameLogic {
     defeat: EndCondition
     heroes: Piece[] = []
     private bonds: Record<string, number> = {}
+    private bondTypes: Record<string, BondType> = {}
     private teammates: Character[] = []
     rewards: string[] = []
     levelKey: string
@@ -55,6 +56,7 @@ export class GameLogic {
         this.reserve = reserve
         const save = loadSave()
         this.bonds = save.bonds ?? {}
+        this.bondTypes = save.bondTypes ?? {}
         this.teammates = reserve ? [...team, reserve] : team
         this.drugStock = { volonthium: drugStock(save, "volonthium"), comprehiensium: drugStock(save, "comprehiensium") }
         scene.add(this.zoneGroup)
@@ -133,6 +135,7 @@ export class GameLogic {
         if (character.injured)
             piece.healt = Math.ceil(piece.maxHealt / 2)
         piece.bonds = heroBonds(this.bonds, character, this.teammates)
+        piece.bondTypes = heroBondTypes(this.bondTypes, character, this.teammates)
         piece.actions = [...piece.actions, ...drugs.filter(drug => this.drugStock[drug] > 0).map(drugAction)]
         return piece
     }

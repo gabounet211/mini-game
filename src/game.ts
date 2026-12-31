@@ -11,6 +11,7 @@ import { showStory, storyBefore } from "./story";
 import { traitEvent } from "./trait";
 import { barkEvent } from "./bark";
 import { testDoubt } from "./doubt";
+import { reactionEvent } from "./reaction";
 import { playShakenTurn } from "./shaken";
 
 
@@ -56,6 +57,7 @@ export class Game {
 
         concentrationBreakEvent.notify = (piece, lost) => this.ui.showBanner(piece.name + " is hit and loses " + lost + " concentration")
         barkEvent.notify = (piece, text, rank) => this.ui.showBark(piece, text, rank)
+        reactionEvent.notify = text => this.ui.announce(text)
         traitEvent.notify = (piece, key) => this.ui.announceTrait(piece, key)
         phylacteryEvent.notify = lich => this.ui.showBanner("The phylactery is destroyed · " + lich.name + " can now be killed")
         this.gameLogic = new GameLogic(this.scene, this.cameraControle, team, levelKey, reserve);
