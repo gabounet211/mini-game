@@ -8,6 +8,7 @@ import { AreaShape, areaCells, piecesInArea } from "./area"
 import { Vector2 } from "three"
 import type { AwakeningCondition } from "./awakening"
 import { bondBonus } from "./bond"
+import { revealTrait, rollCritical, traitDamage } from "./trait"
 
 
 export interface Action{
@@ -57,6 +58,7 @@ export function critChance(user: Piece, action?: Action) {
 }
 
 export function dealDamage(game: Game, target: Piece, amount: number, kind: DamageKind, user: Piece) {
+    user.attacked = true
     target.takeDamage(amount, kind, user)
     const grid = game?.gameLogic?.grid
     const from = grid?.getPosition(user)
@@ -67,7 +69,7 @@ export function dealDamage(game: Game, target: Piece, amount: number, kind: Dama
 
 export function rollDamage(amount: number, user: Piece, action?: Action) {
     const total = amount + (action?.bonusDamage ?? 0)
-    return critRoll.next() < critChance(user, action) ? total * critMultiplier : total
+    return rollCritical(user, critChance(user, action), critRoll.next()) ? total * critMultiplier : total
 }
 
 export function canUse(piece: Piece, action: Action) {
@@ -102,6 +104,8 @@ export function describeAction(action: Action) {
 
 export function spendAction(piece: Piece, action: Action) {
     piece.actionPoints -= action.cost
+    if (piece.bonusActionPoints)
+        revealTrait(piece, "earlyBird")
     piece.concentration -= action.concentration ?? 0
     const skill = action.masteryOf ?? action.name
     piece.skillUses[skill] = (piece.skillUses[skill] ?? 0) + 1
@@ -144,8 +148,8 @@ export function spellComplexity(action: Action) {
     return complexity
 }
 
-export function damageBonus(game: Game, user: Piece) {
-    return allyBonus(game, user) + bondBonus(game, user) + user.effectAmount("damageUp")
+export function damageBonus(game: Game, user: Piece, target?: Piece) {
+    return allyBonus(game, user) + bondBonus(game, user) + user.effectAmount("damageUp") + traitDamage(user, target)
 }
 
 export function applyEffect(target: Piece, user: Piece, effect?: EffectSpec) {
@@ -156,12 +160,12 @@ export function applyEffect(target: Piece, user: Piece, effect?: EffectSpec) {
         user.noteAffected(target)
 }
 
-function physicalDamage(game: Game, user: Piece) {
-    return 1 + Math.floor(user.stats.strength / 2) + damageBonus(game, user)
+function physicalDamage(game: Game, user: Piece, target: Piece) {
+    return 1 + Math.floor(user.stats.strength / 2) + damageBonus(game, user, target)
 }
 
-function magicDamage(game: Game, user: Piece) {
-    return 2 + user.stats.intelligence + damageBonus(game, user)
+function magicDamage(game: Game, user: Piece, target: Piece) {
+    return 2 + user.stats.intelligence + damageBonus(game, user, target)
 }
 
 export function physicalAttack(name: string, cost: number, range: number, costs: ActionCosts = {}, effect?: EffectSpec): Action {
@@ -175,7 +179,7 @@ export function physicalAttack(name: string, cost: number, range: number, costs:
         action(game, target, user) {
             if (!target || !user)
                 return
-            dealDamage(game, target, rollDamage(physicalDamage(game, user), user, this), "physical", user)
+            dealDamage(game, target, rollDamage(physicalDamage(game, user, target), user, this), "physical", user)
             applyEffect(target, user, effect)
         },
     }
@@ -192,7 +196,7 @@ export function magicalAttack(name: string, cost: number, range: number, costs: 
         action(game, target, user) {
             if (!target || !user)
                 return
-            dealDamage(game, target, rollDamage(magicDamage(game, user), user, this), "magic", user)
+            dealDamage(game, target, rollDamage(magicDamage(game, user, target), user, this), "magic", user)
             applyEffect(target, user, effect)
         },
     }
@@ -209,7 +213,7 @@ export function hybridAttack(name: string, cost: number, range: number, costs: A
         action(game, target, user) {
             if (!target || !user)
                 return
-            dealDamage(game, target, rollDamage(physicalDamage(game, user), user, this), "physical", user)
+            dealDamage(game, target, rollDamage(physicalDamage(game, user, target), user, this), "physical", user)
             dealDamage(game, target, rollDamage(2 + user.stats.intelligence, user, this), "magic", user)
         },
     }
@@ -259,7 +263,7 @@ export function moveAction(name: string, cost: number, range: number, costs: Act
             if (movesUser)
                 forceMove(grid, spec.kind, user, target, spec.cells)
             if (spec.damage && target.player !== user.player)
-                dealDamage(game, target, rollDamage(physicalDamage(game, user), user, this), "physical", user)
+                dealDamage(game, target, rollDamage(physicalDamage(game, user, target), user, this), "physical", user)
             const shielded = target.player !== user.player && target.hasEffect("immune")
             if (spec.kind === "retreat" || (!movesUser && !shielded && target.healt > 0))
                 forceMove(grid, spec.kind, user, target, spec.cells)
@@ -298,9 +302,9 @@ export function areaAction(name: string, cost: number, range: number, costs: Act
                 if (piece === user || (!this.friendlyFire && piece.player === user.player))
                     continue
                 if (spec.damage === "physical")
-                    dealDamage(game, piece, rollDamage(physicalDamage(game, user), user, this), "physical", user)
+                    dealDamage(game, piece, rollDamage(physicalDamage(game, user, piece), user, this), "physical", user)
                 else if (spec.damage === "magic")
-                    dealDamage(game, piece, rollDamage(magicDamage(game, user), user, this), "magic", user)
+                    dealDamage(game, piece, rollDamage(magicDamage(game, user, piece), user, this), "magic", user)
                 applyEffect(piece, user, spec.effect)
             }
         },

@@ -442,8 +442,25 @@ select{
   z-index: 150;
 }
 
-#turnBanner.visible{
+#turnBanner.visible, #traitBanner.visible{
   opacity: 1;
+}
+
+#traitBanner{
+  left: 50%;
+  top: 28%;
+  transform: translate(-50%, -50%);
+  padding: 8px 24px;
+  border: 1px solid var(--gold-dark);
+  border-radius: 12px;
+  background-color: var(--panel);
+  font-size: 1.2em;
+  font-family: var(--title-font);
+  font-weight: 700;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.3s;
+  z-index: 150;
 }
 
 .selectedAction{

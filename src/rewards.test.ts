@@ -22,6 +22,20 @@ describe("addExperience", () => {
         expect(totalExperience({ ...character, level: 3, experience: 0 })).toBe(13 + 25)
     })
 
+    it("makes a known Late Bloomer slower up to level 6, then gives 3 stat points per level", () => {
+        const bloomer = (level: number, discovered = true) => ({ level, experience: 0, statPoints: 0, skillPoints: 0, traits: [{ key: "lateBloomer", origin: "nature", discovered }] }) as unknown as Parameters<typeof addExperience>[0]
+        expect(addExperience(bloomer(4), 49)).toBe(0)
+        expect(addExperience(bloomer(4), 50)).toBe(1)
+        expect(addExperience(bloomer(4, false), 40)).toBe(1)
+        expect(totalExperience(bloomer(6))).toBe(150)
+        const grown = bloomer(6)
+        expect(addExperience(grown, 60)).toBe(1)
+        expect(grown.statPoints).toBe(3)
+        const early = bloomer(5)
+        addExperience(early, 63)
+        expect(early).toMatchObject({ level: 6, statPoints: statPointsPerLevel })
+    })
+
     it("keeps the leftover XP and gives stat points", () => {
         const character = { level: 1, experience: 0, statPoints: 0 } as Parameters<typeof addExperience>[0]
         expect(addExperience(character, 9)).toBe(0)
@@ -45,7 +59,7 @@ describe("transferExperience", () => {
         expect(totalExperience(hero(3, 5))).toBe(10 + 20 + 5)
     })
 
-    it("gives all the XP plus a bonus and returns the equipment", () => {
+    it("gives half the XP plus a bonus and returns the equipment", () => {
         const from = hero(2, 4)
         from.equipment.weapon = "rustySword"
         const to = hero(1, 0)
@@ -53,7 +67,7 @@ describe("transferExperience", () => {
         transferExperience(save, from, to)
         expect(save.roster).toEqual([to])
         expect(save.inventory).toEqual(["rustySword"])
-        expect(totalExperience(to)).toBe(14 + sacrificeExperience)
+        expect(totalExperience(to)).toBe(7 + sacrificeExperience)
     })
 
     it("refuses to sacrifice a hero into itself", () => {

@@ -40,6 +40,15 @@ describe("save", () => {
         expect(loadSave().memorial).toEqual(memorial)
     })
 
+    it("gives a hero from an older save one hidden trait that stays the same on the next load", () => {
+        localStorage.setItem("miniGameSave", JSON.stringify({ version: 1, roster: [{ id: "a", entity: "hero", rarity: "rare", characterClass: "guard", stats: {}, level: 3, experience: 0, equipment: {} }] }))
+        const traits = loadSave().roster[0].traits!
+        expect(traits).toHaveLength(1)
+        expect(traits[0].discovered).toBe(false)
+        for (let i = 0; i < 5; i++)
+            expect(loadSave().roster[0].traits).toEqual(traits)
+    })
+
     it("fills fields missing from an older save", () => {
         localStorage.setItem("miniGameSave", JSON.stringify({ version: 1, roster: [{ entity: "hero", rarity: "common", stats: {}, level: 2, experience: 0, equipment: {} }] }))
         const save = loadSave()

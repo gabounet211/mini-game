@@ -69,6 +69,7 @@ export class Grid {
 
     add(pieceConfig: PieceConfig, character: Character, grid_pos: Vector2, player = false) {
         const piece = new Piece(pieceConfig, character, player);
+        piece.grid = this
         const index = grid_pos.x + "," + grid_pos.y;
         const current = this.cells[index];
 
@@ -163,6 +164,7 @@ export class Grid {
             throw new Error("no object at " + iFrom)
 
         const path = this.findPath(from, to) ?? [to]
+        currentFrom.moved = true
         currentFrom.walk(path.map(cell => new Vector3(cell.x - this.gridsize / 2 + .5, currentFrom.offset, cell.y - this.gridsize / 2 + .5)))
         this.cells[iFrom] = true;
         this.cells[iTo] = currentFrom;

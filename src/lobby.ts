@@ -18,6 +18,7 @@ import { conditionText } from "./awakening"
 import { bondDamage, bondKey, bondLevel, bondLevelBetween, bondThresholds, sameNation } from "./bond"
 import { nationNames } from "./nation"
 import { nameWithClass, takenNames } from "./heroName"
+import { isLateBloomer, traitAttributes, traitRows } from "./trait"
 import { brewDrug, drugInfo, drugs, drugStock } from "./drug"
 import { isMemoryUnlocked, memoryTexts, memoryUnlocks, memoryUnlockText, unlockedMemoryCount } from "./memory"
 
@@ -424,7 +425,7 @@ export class Lobby {
                 skillName.textContent = this.formatName(recipe.result)
                 const description = document.createElement('span')
                 description.className = 'heroDetails'
-                description.textContent = recipe.skills.map(name => this.formatName(name)).join(' + ') + ' · ' + rankDetails(action, equippedStats(trainee))[0].join(' · ')
+                description.textContent = recipe.skills.map(name => this.formatName(name)).join(' + ') + ' · ' + rankDetails(action, equippedStats(trainee), trainee)[0].join(' · ')
                 text.append(skillName, description)
                 const fuseButton = document.createElement('button')
                 fuseButton.className = 'learnButton'
@@ -477,7 +478,7 @@ export class Lobby {
         const awakening = document.createElement('div')
         awakening.className = 'heroDetails'
         awakening.textContent = known?.awakened ? 'Awakened' : condition ? 'Guaranteed awakening: ' + conditionText(condition) : 'Awakens by chance: survive a combat at 1 or 2 HP, or strike down the champion'
-        page.append(header, status, awakening, ...rankDetails(action, equippedStats(trainee)).map((lines, index) => {
+        page.append(header, status, awakening, ...rankDetails(action, equippedStats(trainee), trainee).map((lines, index) => {
             const rank = document.createElement('div')
             rank.className = 'skillCard skillRank'
             rank.classList.toggle('equipped', !!known && effectiveRank(known) === index + 1)
@@ -620,7 +621,7 @@ export class Lobby {
         ritual.className = 'companyColumn'
         const intro = document.createElement('div')
         intro.className = 'heroDetails'
-        intro.textContent = 'Sacrifice a hero to give all its experience (+' + sacrificeExperience + ' bonus) to another hero. Its equipment returns to the inventory.'
+        intro.textContent = 'Sacrifice a hero to give half its experience (+' + sacrificeExperience + ' bonus) to another hero. Its equipment returns to the inventory.'
 
         const sacrifice = this.sacrifice
         const receiver = this.receiver
@@ -1361,7 +1362,7 @@ export class Lobby {
             slot.className = 'teamSlot' + (character ? ' filled' : '')
             slot.disabled = !character
             if (character) {
-                const attributes = deriveAttributes(equippedStats(character))
+                const attributes = traitAttributes(deriveAttributes(equippedStats(character)), character, true)
                 const name = document.createElement('span')
                 name.className = 'plaqueName'
                 name.textContent = this.heroLabel(character)
@@ -1428,7 +1429,7 @@ export class Lobby {
             this.render()
         })
 
-        const attributes = deriveAttributes(equippedStats(character))
+        const attributes = traitAttributes(deriveAttributes(equippedStats(character)), character, true)
         const name = document.createElement('span')
         name.className = 'plaqueName'
         name.textContent = this.heroLabel(character)
@@ -1470,7 +1471,7 @@ export class Lobby {
         if (!character)
             return
         const characterClass = character.characterClass ? characterClasses[character.characterClass] : undefined
-        const attributes = deriveAttributes(equippedStats(character))
+        const attributes = traitAttributes(deriveAttributes(equippedStats(character)), character, true)
         const title = document.createElement('div')
         title.className = 'lobbyTitle'
         title.textContent = nameWithClass(character.name, characterClass?.name ?? character.entity) + ' (' + character.rarity + ')' + (characterClass ? ' · Tier ' + characterClass.tier : '')
@@ -1479,8 +1480,9 @@ export class Lobby {
         closeButton.addEventListener('click', () => this.showDetails(undefined))
         this.details.replaceChildren(
             title,
-            this.createSection('Progress', [['Level', character.level], ['Experience', character.experience + '/' + experienceToNextLevel(character.level, character.rarity)], ['Stat points', character.statPoints], ['Talent', character.talent ? this.formatName(character.talent) : '-'], ['Nation', character.nation ? nationNames[character.nation] : '-'], ['Next class change', this.classChangeStatus(character)]]),
+            this.createSection('Progress', [['Level', character.level], ['Experience', character.experience + '/' + experienceToNextLevel(character.level, character.rarity, isLateBloomer(character))], ['Stat points', character.statPoints], ['Talent', character.talent ? this.formatName(character.talent) : '-'], ['Nation', character.nation ? nationNames[character.nation] : '-'], ['Next class change', this.classChangeStatus(character)]]),
             this.createSection('Attributes', [['HP', attributes.maxHealt], ['AP', attributes.maxActionPoints], ['Ms', attributes.moveRange], ...(equippedActions(character).some(action => action.concentration) ? [['Concentration', attributes.maxConcentration] as [string, number]] : [])]),
+            this.createSection('Traits', traitRows(character)),
             this.createStatsSection(character),
             this.createEquipmentSection(character),
             this.createBondsSection(character),

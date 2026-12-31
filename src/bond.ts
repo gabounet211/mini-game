@@ -2,6 +2,7 @@ import type { Game } from "./game"
 import type { Piece } from "./piece"
 import type { SaveData } from "./save"
 import type { Character } from "./character"
+import { hasTrait, revealTrait } from "./trait"
 
 export const bondThresholds = [5, 15]
 export const bondDamage = 1
@@ -58,6 +59,10 @@ export function bondBonus(game: Game, user: Piece) {
         const position = ally !== user && ally.healt > 0 ? grid.getPosition(ally) : undefined
         if (position && Math.max(Math.abs(position.x - from.x), Math.abs(position.y - from.y)) <= 1)
             best = Math.max(best, user.bonds[ally.character.id] ?? 0)
+    }
+    if (best && hasTrait(user.character, "loner")) {
+        revealTrait(user, "loner")
+        return 0
     }
     return best * bondDamage
 }

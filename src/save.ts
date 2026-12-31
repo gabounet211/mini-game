@@ -5,6 +5,7 @@ import { Character, createHero, createId, earlySummonChances, rollRarity } from 
 import { emptyResources, Material, Resource } from "./base"
 import type { Drug } from "./drug"
 import { findOrigin } from "./memory"
+import { rollTraits } from "./trait"
 import { randomHeroName, takenNames } from "./heroName"
 
 const saveKey = "miniGameSave"
@@ -59,6 +60,7 @@ export function loadSave(): SaveData {
                     championsDefeated: stored.championsDefeated ?? [],
                     classChanges: stored.classChanges ?? [],
                     nation: stored.nation ?? randomNation(stored.characterClass),
+                    traits: stored.traits ?? rollTraits("common"),
                 }
                 if (!character.skills)
                     initSkills(character, (character.level - 1) * skillPointsPerLevel)
@@ -79,7 +81,7 @@ export function loadSave(): SaveData {
                 character.equipment.weapon = undefined
             }
             const loaded: SaveData = { roster, summons: data.summons ?? 0, inventory, unlockedLevels: migrateUnlockedLevels(data), lastTeam: data.lastTeam ?? [], memorial, resources: { ...emptyResources(), ...data.resources }, harvest: data.harvest ?? {}, researchers: data.researchers ?? [], research: { progress: 0, done: [], ...data.research }, consumables: data.consumables ?? {}, bonds: data.bonds ?? {} }
-            if (unwieldable.length || data.roster.some((stored: Character) => !stored.name || !stored.nation || !stored.origin))
+            if (unwieldable.length || data.roster.some((stored: Character) => !stored.name || !stored.traits || !stored.nation || !stored.origin))
                 writeSave(loaded)
             return loaded
         }
