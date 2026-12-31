@@ -3,7 +3,7 @@ import { playSummon } from "./summonAnimation"
 import { applyClassChange, canChangeClass, canWield, characterClasses, classChangeNeeds, classChangeOffers, closestClasses, missingStats, undeadBonus } from "./characterClass"
 import { levels } from "./gltf"
 import { deriveAttributes, Rarity, statNames, Stats } from "./stats"
-import { addExperience, experienceToNextLevel, isDeadly, sacrificeExperience, sacrificeValue, summonRewardChance, transferExperience } from "./rewards"
+import { addExperience, characterName, experienceToNextLevel, isDeadly, sacrificeExperience, sacrificeValue, summonRewardChance, transferExperience } from "./rewards"
 import { equipmentBonuses, equippedStats, getItem, itemName, itemPowerTexts, itemSlots, ItemSlot, parseItemKey, runeBonus, runeName } from "./items"
 import { FallenHero, SaveData, writeSave } from "./save"
 import { describeAction } from "./action"
@@ -17,6 +17,7 @@ import { rankDetails } from "./skillDetails"
 import { conditionText } from "./awakening"
 import { bondDamage, bondKey, bondLevel, bondLevelBetween, bondThresholds, sameNation } from "./bond"
 import { nationNames } from "./nation"
+import { nameWithClass, takenNames } from "./heroName"
 import { brewDrug, drugInfo, drugs, drugStock } from "./drug"
 import { isMemoryUnlocked, memoryTexts, memoryUnlocks, memoryUnlockText, unlockedMemoryCount } from "./memory"
 
@@ -563,7 +564,7 @@ export class Lobby {
             livingTitle,
             ...this.save.roster.map(character => pick(this.heroLabel(character), this.memoryCount(character.origin, character.nation, unlockedMemoryCount(character)), character)),
             fallenTitle,
-            ...this.save.memorial.map(fallen => pick(fallen.name + ' - Level ' + fallen.level, this.memoryCount(fallen.origin, fallen.nation, fallen.memories ?? 0), fallen)),
+            ...this.save.memorial.map(fallen => pick(this.fallenLabel(fallen) + ' - Level ' + fallen.level, this.memoryCount(fallen.origin, fallen.nation, fallen.memories ?? 0), fallen)),
         )
         if (!this.save.memorial.length) {
             const empty = document.createElement('div')
@@ -585,7 +586,7 @@ export class Lobby {
             const fallenHero = remembered as FallenHero
             const title = document.createElement('div')
             title.className = 'plaqueName'
-            title.textContent = fallen ? fallenHero.name + ' (fallen in ' + fallenHero.levelTitle + ')' : this.heroLabel(character)
+            title.textContent = fallen ? this.fallenLabel(fallenHero) + ' (fallen in ' + fallenHero.levelTitle + ')' : this.heroLabel(character)
             const texts = memoryTexts(remembered.origin, remembered.nation)
             const isOpen = (index: number) => fallen ? index < (fallenHero.memories ?? 0) : isMemoryUnlocked(character.level, character.classChanges.length, memoryUnlocks[index])
             page.append(title)
@@ -714,7 +715,7 @@ export class Lobby {
             stone.className = 'memorialStone'
             const name = document.createElement('span')
             name.className = 'plaqueName'
-            name.textContent = fallen.name
+            name.textContent = this.fallenLabel(fallen)
             const details = document.createElement('span')
             details.className = 'heroDetails'
             details.textContent = 'Level ' + fallen.level + ' · fell in ' + fallen.levelTitle
@@ -756,7 +757,11 @@ export class Lobby {
 
     private heroLabel(character: Character) {
         const characterClass = character.characterClass ? characterClasses[character.characterClass] : undefined
-        return (characterClass?.name ?? character.entity) + ' (' + character.rarity + ')' + (characterClass ? ' · Tier ' + characterClass.tier : '') + ' - Level ' + character.level
+        return nameWithClass(character.name, characterClass?.name ?? character.entity) + ' (' + character.rarity + ')' + (characterClass ? ' · Tier ' + characterClass.tier : '') + ' - Level ' + character.level
+    }
+
+    private fallenLabel(fallen: FallenHero) {
+        return fallen.characterClass ? nameWithClass(fallen.name, characterClasses[fallen.characterClass].name) : fallen.name
     }
 
     private renderInventory() {
@@ -1468,7 +1473,7 @@ export class Lobby {
         const attributes = deriveAttributes(equippedStats(character))
         const title = document.createElement('div')
         title.className = 'lobbyTitle'
-        title.textContent = (characterClass?.name ?? character.entity) + ' (' + character.rarity + ')' + (characterClass ? ' · Tier ' + characterClass.tier : '')
+        title.textContent = nameWithClass(character.name, characterClass?.name ?? character.entity) + ' (' + character.rarity + ')' + (characterClass ? ' · Tier ' + characterClass.tier : '')
         const closeButton = document.createElement('button')
         closeButton.textContent = 'Close'
         closeButton.addEventListener('click', () => this.showDetails(undefined))
@@ -1643,13 +1648,13 @@ export class Lobby {
         if (this.save.summons < 1)
             return
         this.save.summons--
-        const hero = createHero("hero", rollRarity(Math.random, summonChances(this.save)))
+        const hero = createHero("hero", rollRarity(Math.random, summonChances(this.save)), Math.random, takenNames(this.save))
         this.lastSummon = hero
         this.save.roster.push(hero)
         writeSave(this.save)
         this.render()
         const characterClass = hero.characterClass ? characterClasses[hero.characterClass] : undefined
-        const details = [characterClass ? 'Tier ' + characterClass.tier : '', hero.nation ? nationNames[hero.nation] : ''].filter(text => text).join(' · ')
-        playSummon(hero.rarity, rarityColors[hero.rarity], characterClass?.name ?? hero.entity, details)
+        const details = [characterClass?.name, characterClass ? 'Tier ' + characterClass.tier : '', hero.nation ? nationNames[hero.nation] : ''].filter(text => text).join(' · ')
+        playSummon(hero.rarity, rarityColors[hero.rarity], characterName(hero), details)
     }
 }

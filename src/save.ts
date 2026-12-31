@@ -5,6 +5,7 @@ import { Character, createHero, createId, earlySummonChances, rollRarity } from 
 import { emptyResources, Material, Resource } from "./base"
 import type { Drug } from "./drug"
 import { findOrigin } from "./memory"
+import { randomHeroName, takenNames } from "./heroName"
 
 const saveKey = "miniGameSave"
 const saveVersion = 1
@@ -37,6 +38,7 @@ export interface ResearchState {
 
 export interface FallenHero {
     name: string,
+    characterClass?: string,
     level: number,
     levelTitle: string,
     origin?: string,
@@ -67,14 +69,17 @@ export function loadSave(): SaveData {
                 character.origin = findOrigin(character)
                 return character
             })
+            const memorial: FallenHero[] = data.memorial ?? []
+            for (const character of roster)
+                character.name ??= randomHeroName(character.nation!, takenNames({ roster, memorial }))
             const inventory: string[] = data.inventory ?? []
             const unwieldable = roster.filter(character => character.equipment?.weapon && !canWield(character, character.equipment.weapon))
             for (const character of unwieldable) {
                 inventory.push(character.equipment.weapon!)
                 character.equipment.weapon = undefined
             }
-            const loaded: SaveData = { roster, summons: data.summons ?? 0, inventory, unlockedLevels: migrateUnlockedLevels(data), lastTeam: data.lastTeam ?? [], memorial: data.memorial ?? [], resources: { ...emptyResources(), ...data.resources }, harvest: data.harvest ?? {}, researchers: data.researchers ?? [], research: { progress: 0, done: [], ...data.research }, consumables: data.consumables ?? {}, bonds: data.bonds ?? {} }
-            if (unwieldable.length || data.roster.some((stored: Character) => !stored.nation || !stored.origin))
+            const loaded: SaveData = { roster, summons: data.summons ?? 0, inventory, unlockedLevels: migrateUnlockedLevels(data), lastTeam: data.lastTeam ?? [], memorial, resources: { ...emptyResources(), ...data.resources }, harvest: data.harvest ?? {}, researchers: data.researchers ?? [], research: { progress: 0, done: [], ...data.research }, consumables: data.consumables ?? {}, bonds: data.bonds ?? {} }
+            if (unwieldable.length || data.roster.some((stored: Character) => !stored.name || !stored.nation || !stored.origin))
                 writeSave(loaded)
             return loaded
         }
@@ -97,7 +102,8 @@ function migrateUnlockedLevels(data: { unlockedLevels?: number, levelLayout?: nu
 export function loadOrCreateSave(): SaveData {
     const save = loadSave()
     if (!save.roster.length) {
-        save.roster = Array.from({ length: startingHeroes }, () => createHero("hero", rollRarity(Math.random, earlySummonChances(save.unlockedLevels))))
+        for (let i = 0; i < startingHeroes; i++)
+            save.roster.push(createHero("hero", rollRarity(Math.random, earlySummonChances(save.unlockedLevels)), Math.random, takenNames(save)))
         writeSave(save)
     }
     return save

@@ -112,7 +112,7 @@ export class Piece {
         this.moveRange = config.moveRange ?? attributes.moveRange
         const characterClass = character.characterClass ? characterClasses[character.characterClass] : undefined
         this.actions = player && characterClass ? equippedActions(character) : characterClass?.actions ?? config.actions ?? []
-        this.name = config.characterClass ? config.name : characterClass?.name ?? config.name
+        this.name = config.characterClass ? config.name : character.name ?? characterClass?.name ?? config.name
         this.inspiresAllies = !!characterClass?.inspiresAllies
         this.slaysUndead = !!characterClass?.slaysUndead
         this.invulnerable = !!config.invulnerable
