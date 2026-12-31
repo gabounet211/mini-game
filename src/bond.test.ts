@@ -59,9 +59,9 @@ describe("hero bonds", () => {
     it("counts a combat for every pair of heroes still in the roster", () => {
         const a = piece(true, "a"), b = piece(true, "b"), fallen = piece(true, "fallen")
         const save = { roster: [a.character, b.character], bonds: { [bondKey("a", "b")]: 4 } } as unknown as SaveData
-        const lines = applyBonds(save, [a, b, fallen], character => character.id)
+        const lines = applyBonds(save, [a, b, fallen], character => character.id, () => 0.99)
         expect(save.bonds).toEqual({ [bondKey("a", "b")]: 5 })
-        expect(lines).toEqual(["a and b are now bonded (level 1): +1 damage when side by side"])
+        expect(lines).toEqual(["a and b are now bonded (level 1): Friends · +1 damage side by side"])
     })
 
     it("gives +1 damage per bond level next to the bonded ally, diagonals included, without stacking", () => {

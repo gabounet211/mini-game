@@ -7,7 +7,8 @@ import { Grid } from "./grid"
 import { AreaShape, areaCells, piecesInArea } from "./area"
 import { Vector2 } from "three"
 import type { AwakeningCondition } from "./awakening"
-import { bondBonus } from "./bond"
+import { bondBonus, rivalBonus } from "./bond"
+import { rivalStrike } from "./reaction"
 import { bark, barkFirstBlow } from "./bark"
 import { maxPassiveDamage, revealTrait, rollCritical, traitDamage } from "./trait"
 
@@ -55,12 +56,13 @@ export const critMultiplier = 2
 export const critRoll = { next: () => Math.random() }
 
 export function critChance(user: Piece, action?: Action) {
-    return user.stats.perception * critPerPerception + (action?.bonusCrit ?? 0)
+    return user.stats.perception * critPerPerception + (action?.bonusCrit ?? 0) + rivalBonus(user)
 }
 
 export function dealDamage(game: Game, target: Piece, amount: number, kind: DamageKind, user: Piece) {
     user.attacked = true
-    if (user.rolledCritical && target.player !== user.player)
+    const outdone = user.rolledCritical && target.player !== user.player
+    if (outdone)
         bark(user, "critical")
     user.rolledCritical = false
     target.takeDamage(amount, kind, user)
@@ -71,6 +73,8 @@ export function dealDamage(game: Game, target: Piece, amount: number, kind: Dama
     const to = grid?.getPosition(target)
     if (from && to && Grid.manathanDistance(from, to) <= 1 && target.player !== user.player && target.healt > 0 && user.healt > 0 && target.hasEffect("riposte"))
         user.takeDamage(1 + Math.floor(target.stats.strength / 2) + target.effectAmount("riposte"), "physical", target, false)
+    if (outdone)
+        rivalStrike(game, target, user)
 }
 
 export function rollDamage(amount: number, user: Piece, action?: Action) {
@@ -222,6 +226,8 @@ export function hybridAttack(name: string, cost: number, range: number, costs: A
             if (!target || !user)
                 return
             dealDamage(game, target, rollDamage(physicalDamage(game, user, target), user, this), "physical", user)
+            if (target.healt <= 0)
+                return
             dealDamage(game, target, rollDamage(2 + user.stats.intelligence, user, this), "magic", user)
         },
     }

@@ -15,7 +15,7 @@ import { baseSkill, equippedActions, weaponAction, weaponReplaces, learnableSkil
 import { fusionCost, fusionActions } from "./fusion"
 import { rankDetails } from "./skillDetails"
 import { conditionText } from "./awakening"
-import { bondDamage, bondKey, bondLevel, bondLevelBetween, bondThresholds, sameNation } from "./bond"
+import { bondKey, bondText, bondTypeBetween, bondLevel, bondLevelBetween, bondThresholds, sameNation } from "./bond"
 import { nationNames } from "./nation"
 import { fullName, nameWithClass, takenNames } from "./heroName"
 import { activeDeeds, toggleDeed, traitSlots } from "./deed"
@@ -1519,9 +1519,11 @@ export class Lobby {
             .map(([other, combats]) => {
                 const level = bondLevelBetween(this.save.bonds, character, other)
                 const next = bondThresholds[bondLevel(combats)]
-                return [this.heroLabel(other), (level ? 'Level ' + level + ' (+' + level * bondDamage + ' damage side by side) · ' : '') + (sameNation(character, other) ? 'same nation · ' : '') + combats + (next ? '/' + next : '') + ' combats together'] as [string, string]
+                return [this.heroLabel(other), (level ? 'Level ' + level + ' · ' + bondText(bondTypeBetween(this.save.bondTypes, character, other), level) + ' · ' : '') + (sameNation(character, other) ? 'same nation · ' : '') + combats + (next ? '/' + next : '') + ' combats together'] as [string, string]
             })
-        return this.createSection('Bonds', rows.length ? rows : [['No bonds yet', 'fight together to bond']])
+        const section = this.createSection('Bonds', rows.length ? rows : [['No bonds yet', 'fight together to bond']])
+        section.classList.add('sheetActions')
+        return section
     }
 
     private createClassChangeSection(character: Character) {
@@ -1562,7 +1564,7 @@ export class Lobby {
         section.classList.add('sheetActions')
         const rows = section.querySelectorAll('.sheetRow')
         character.traits?.forEach((trait, index) => {
-            if (trait.origin !== "deed")
+            if (trait.origin === "nature")
                 return
             const button = document.createElement('button')
             button.className = 'detailsButton'

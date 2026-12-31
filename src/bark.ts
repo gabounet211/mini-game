@@ -4,6 +4,8 @@ export type BarkMoment = "start" | "firstBlow" | "critical" | "kill" | "allyFall
 
 export type Personality = "fiery" | "wary" | "loyal" | "proud" | "gentle" | "grim"
 
+export const oppositePersonalities: Personality[][] = [["fiery", "wary"], ["loyal", "proud"], ["gentle", "grim"]]
+
 export const personalityNames: Record<Personality, string> = {
     fiery: "Fiery",
     wary: "Wary",

@@ -8,6 +8,7 @@ import { findOrigin } from "./memory"
 import { rollTraits } from "./trait"
 import { randomPersonality } from "./bark"
 import { randomHeroName, takenNames } from "./heroName"
+import type { BondType } from "./bond"
 
 const saveKey = "miniGameSave"
 const saveVersion = 1
@@ -30,6 +31,7 @@ export interface SaveData {
     research: ResearchState,
     consumables?: Partial<Record<Drug, number>>,
     bonds?: Record<string, number>,
+    bondTypes?: Record<string, BondType>,
 }
 
 export interface ResearchState {
@@ -83,7 +85,7 @@ export function loadSave(): SaveData {
                 inventory.push(character.equipment.weapon!)
                 character.equipment.weapon = undefined
             }
-            const loaded: SaveData = { roster, summons: data.summons ?? 0, inventory, unlockedLevels: migrateUnlockedLevels(data), lastTeam: data.lastTeam ?? [], memorial, resources: { ...emptyResources(), ...data.resources }, harvest: data.harvest ?? {}, researchers: data.researchers ?? [], research: { progress: 0, done: [], ...data.research }, consumables: data.consumables ?? {}, bonds: data.bonds ?? {} }
+            const loaded: SaveData = { roster, summons: data.summons ?? 0, inventory, unlockedLevels: migrateUnlockedLevels(data), lastTeam: data.lastTeam ?? [], memorial, resources: { ...emptyResources(), ...data.resources }, harvest: data.harvest ?? {}, researchers: data.researchers ?? [], research: { progress: 0, done: [], ...data.research }, consumables: data.consumables ?? {}, bonds: data.bonds ?? {}, bondTypes: data.bondTypes ?? {} }
             if (unwieldable.length || data.roster.some((stored: Character) => !stored.name || !stored.traits || !stored.personality || !stored.nation || !stored.origin))
                 writeSave(loaded)
             return loaded

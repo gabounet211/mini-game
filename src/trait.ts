@@ -5,13 +5,14 @@ import type { deriveAttributes, Rarity } from "./stats"
 import { resourceNames, resources } from "./base"
 import { addDoubt, hungerDoubt } from "./doubt"
 
-export type TraitOrigin = "nature" | "deed"
+export type TraitOrigin = "nature" | "deed" | "bond"
 
 export interface HeroTrait {
     key: string
     origin: TraitOrigin
     discovered: boolean
     level?: string
+    teacher?: string
     aside?: boolean
 }
 
@@ -70,7 +71,7 @@ export const maxPassiveDamage = 3
 
 export const traitEvent = { notify: (_piece: Piece, _key: string) => {} }
 
-function areOpposite(first: string, second: string) {
+export function areOpposite(first: string, second: string) {
     return oppositeTraits.some(pair => pair.includes(first) && pair.includes(second))
 }
 
@@ -95,12 +96,12 @@ export function isLateBloomer(character: Character) {
 
 export function traitRows(character: Character, revealed?: Set<string>) {
     return (character.traits ?? []).map(trait => (trait.discovered || revealed?.has(trait.key)
-        ? [traits[trait.key].name, traits[trait.key].text + ' · ' + (trait.origin === "deed" ? 'earned in ' + trait.level + (trait.aside ? ' · set aside' : '') : 'nature')]
+        ? [traits[trait.key].name, traits[trait.key].text + ' · ' + (trait.origin === "deed" ? 'earned in ' + trait.level : trait.origin === "bond" ? 'learned from ' + trait.teacher : 'nature') + (trait.aside ? ' · set aside' : '')]
         : ['Unknown trait', 'reveals itself in combat']) as [string, string])
 }
 
 export function traitAttributes(attributes: ReturnType<typeof deriveAttributes>, character: Character, discoveredOnly = false) {
-    const active = (key: string) => !!character.traits?.some(trait => trait.key === key && (trait.discovered || !discoveredOnly))
+    const active = (key: string) => !!character.traits?.some(trait => trait.key === key && !trait.aside && (trait.discovered || !discoveredOnly))
     return {
         ...attributes,
         maxHealt: Math.max(1, attributes.maxHealt - (active("frail") ? 3 : 0) - (active("quickFeet") ? 2 : 0)),
@@ -193,7 +194,7 @@ export function rollCritical(user: Piece, chance: number, roll: number) {
 }
 
 export function knownCritChance(chance: number, character?: Character) {
-    const known = (key: string) => !!character?.traits?.some(trait => trait.key === key && trait.discovered)
+    const known = (key: string) => !!character?.traits?.some(trait => trait.key === key && trait.discovered && !trait.aside)
     if (known("dullEyes"))
         return 0
     return chance >= 1 ? 1 : Math.max(0, chance + (known("cautious") ? cautiousCrit : 0))
