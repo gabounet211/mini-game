@@ -4,12 +4,14 @@ import type { SaveData } from "./save"
 import type { deriveAttributes, Rarity } from "./stats"
 import { resourceNames, resources } from "./base"
 
-export type TraitOrigin = "nature"
+export type TraitOrigin = "nature" | "deed"
 
 export interface HeroTrait {
     key: string
     origin: TraitOrigin
     discovered: boolean
+    level?: string
+    aside?: boolean
 }
 
 interface Trait {
@@ -19,6 +21,7 @@ interface Trait {
     flaw?: boolean
     permanent?: boolean
     waiting?: boolean
+    nickname?: string
 }
 
 export const traits: Record<string, Trait> = {
@@ -40,6 +43,16 @@ export const traits: Record<string, Trait> = {
     bloodShy: { name: "Blood-Shy", phrase: "is Blood-Shy", text: "-1 damage below half HP", flaw: true },
     glutton: { name: "Glutton", phrase: "is a Glutton", text: "eats 1 food after each combat", flaw: true },
     coward: { name: "Coward", phrase: "is a Coward", text: "loses heart when an ally falls", flaw: true, waiting: true },
+    painTolerance: { name: "Pain Tolerance", phrase: "endures the pain", text: "poison and burn deal 1 less damage", nickname: "the Tough" },
+    battleHardened: { name: "Battle-Hardened", phrase: "is Battle-Hardened", text: "poison and burn deal 1 less damage, first attack of the turn +1 damage below 5 HP", nickname: "the Unbroken" },
+    goblinBane: { name: "Goblin Bane", phrase: "is a Goblin Bane", text: "+1 damage against goblins", nickname: "the Goblin Hunter" },
+    banditBane: { name: "Bandit Bane", phrase: "is a Bandit Bane", text: "+1 damage against bandits", nickname: "the Bandit Hunter" },
+    undeadBane: { name: "Undead Bane", phrase: "is an Undead Bane", text: "+1 damage against the undead", nickname: "the Gravekeeper" },
+    lastOneStanding: { name: "Last One Standing", phrase: "stands alone", text: "+1 AP on each turn started as the last hero standing", nickname: "the Last" },
+    shieldOfTheWeak: { name: "Shield of the Weak", phrase: "shields the weak", text: "resistance +3 next to a villager or an ally below half HP", nickname: "the Shield" },
+    chiefSlayer: { name: "Chief Slayer", phrase: "is a Chief Slayer", text: "+1 damage against champions and mini-bosses", nickname: "the Chief Slayer" },
+    mender: { name: "Mender", phrase: "is a Mender", text: "heals also remove 1 turn of a harmful effect", nickname: "the Mender" },
+    survivorsGuilt: { name: "Survivor's Guilt", phrase: "carries Survivor's Guilt", text: "+1 damage, willpower -1", nickname: "the Mourner" },
 }
 
 export const oppositeTraits = [["quickFeet", "heavyFeet"], ["hotBlooded", "bloodShy"], ["loner", "herdHeart"], ["steadyHands", "dullEyes"]]
@@ -52,6 +65,8 @@ export const cautiousCrit = -0.05
 export const lateBloomerLevel = 6
 export const lateBloomerExperience = 1.25
 export const lateBloomerPoints = 3
+export const hardenedHealt = 5
+export const maxPassiveDamage = 3
 
 export const traitEvent = { notify: (_piece: Piece, _key: string) => {} }
 
@@ -61,7 +76,7 @@ function areOpposite(first: string, second: string) {
 
 export function rollTraits(rarity: Rarity, random = Math.random): HeroTrait[] {
     const pick = (flaw: boolean, other?: string) => {
-        const choices = Object.keys(traits).filter(key => !!traits[key].flaw === flaw && !traits[key].waiting && key !== other && !(other && areOpposite(key, other)))
+        const choices = Object.keys(traits).filter(key => !traits[key].nickname && !!traits[key].flaw === flaw && !traits[key].waiting && key !== other && !(other && areOpposite(key, other)))
         return choices[Math.floor(random() * choices.length)]
     }
     const keys = [pick(random() < flawChance)]
@@ -71,7 +86,7 @@ export function rollTraits(rarity: Rarity, random = Math.random): HeroTrait[] {
 }
 
 export function hasTrait(character: Character | undefined, key: string) {
-    return !!character?.traits?.some(trait => trait.key === key)
+    return !!character?.traits?.some(trait => trait.key === key && !trait.aside)
 }
 
 export function isLateBloomer(character: Character) {
@@ -80,7 +95,7 @@ export function isLateBloomer(character: Character) {
 
 export function traitRows(character: Character, revealed?: Set<string>) {
     return (character.traits ?? []).map(trait => (trait.discovered || revealed?.has(trait.key)
-        ? [traits[trait.key].name, traits[trait.key].text + ' · ' + trait.origin]
+        ? [traits[trait.key].name, traits[trait.key].text + ' · ' + (trait.origin === "deed" ? 'earned in ' + trait.level + (trait.aside ? ' · set aside' : '') : 'nature')]
         : ['Unknown trait', 'reveals itself in combat']) as [string, string])
 }
 
@@ -93,6 +108,10 @@ export function traitAttributes(attributes: ReturnType<typeof deriveAttributes>,
     }
 }
 
+export function toleratedDamage(character: Character, amount: number) {
+    return hasTrait(character, "painTolerance") || hasTrait(character, "battleHardened") ? amount - 1 : amount
+}
+
 export function revealTrait(piece: Piece, key: string) {
     const trait = piece.character.traits?.find(trait => trait.key === key)
     if (!piece.player || !trait || trait.discovered || piece.revealedTraits.has(key))
@@ -101,12 +120,12 @@ export function revealTrait(piece: Piece, key: string) {
     traitEvent.notify(piece, key)
 }
 
-function allyNear(piece: Piece, isNear: (dx: number, dy: number) => boolean) {
+function allyNear(piece: Piece, isNear: (dx: number, dy: number) => boolean, matches: (ally: Piece) => boolean = () => true) {
     const from = piece.grid?.getPosition(piece)
     if (!piece.grid || !from)
         return undefined
     return piece.grid.getPieces(piece.player).some(ally => {
-        const position = ally !== piece && ally.healt > 0 ? piece.grid?.getPosition(ally) : undefined
+        const position = ally !== piece && ally.healt > 0 && matches(ally) ? piece.grid?.getPosition(ally) : undefined
         return !!position && isNear(Math.abs(position.x - from.x), Math.abs(position.y - from.y))
     })
 }
@@ -115,8 +134,8 @@ function isAlone(piece: Piece) {
     return allyNear(piece, (dx, dy) => dx + dy <= 2) === false
 }
 
-function hasNeighbour(piece: Piece) {
-    return allyNear(piece, (dx, dy) => Math.max(dx, dy) <= 1) === true
+function hasNeighbour(piece: Piece, matches: (ally: Piece) => boolean = () => true) {
+    return allyNear(piece, (dx, dy) => Math.max(dx, dy) <= 1, matches) === true
 }
 
 function sumTraits(piece: Piece, changes: [key: string, amount: number, applies: () => boolean][]) {
@@ -138,6 +157,12 @@ export function traitDamage(user: Piece, target?: Piece) {
         ["loner", 1, () => isAlone(user)],
         ["herdHeart", -1, () => isAlone(user)],
         ["grudge", 1, () => !!target && user.lastEnemy === target],
+        ["battleHardened", 1, () => user.healt < hardenedHealt && !user.struck],
+        ["goblinBane", 1, () => target?.config.race === "goblin"],
+        ["banditBane", 1, () => target?.config.race === "bandit"],
+        ["undeadBane", 1, () => target?.config.race === "undead"],
+        ["chiefSlayer", 1, () => !!target?.config.champion || !!target?.config.miniBoss],
+        ["survivorsGuilt", 1, () => true],
     ])
 }
 
@@ -145,6 +170,7 @@ export function traitResistance(piece: Piece) {
     return sumTraits(piece, [
         ["herdHeart", traitResistanceBonus, () => hasNeighbour(piece)],
         ["cautious", traitResistanceBonus, () => piece.rested && !piece.attacked],
+        ["shieldOfTheWeak", traitResistanceBonus, () => hasNeighbour(piece, ally => !!ally.config.npc || ally.healt < ally.maxHealt / 2)],
     ]) - (hasTrait(piece.character, "hotBlooded") ? 1 : 0)
 }
 

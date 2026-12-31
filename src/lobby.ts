@@ -17,7 +17,8 @@ import { rankDetails } from "./skillDetails"
 import { conditionText } from "./awakening"
 import { bondDamage, bondKey, bondLevel, bondLevelBetween, bondThresholds, sameNation } from "./bond"
 import { nationNames } from "./nation"
-import { nameWithClass, takenNames } from "./heroName"
+import { fullName, nameWithClass, takenNames } from "./heroName"
+import { activeDeeds, toggleDeed, traitSlots } from "./deed"
 import { isLateBloomer, traitAttributes, traitRows } from "./trait"
 import { brewDrug, drugInfo, drugs, drugStock } from "./drug"
 import { isMemoryUnlocked, memoryTexts, memoryUnlocks, memoryUnlockText, unlockedMemoryCount } from "./memory"
@@ -762,7 +763,7 @@ export class Lobby {
     }
 
     private fallenLabel(fallen: FallenHero) {
-        return fallen.characterClass ? nameWithClass(fallen.name, characterClasses[fallen.characterClass].name) : fallen.name
+        return fallen.characterClass ? nameWithClass(fullName(fallen), characterClasses[fallen.characterClass].name) : fallen.name
     }
 
     private renderInventory() {
@@ -1474,7 +1475,7 @@ export class Lobby {
         const attributes = traitAttributes(deriveAttributes(equippedStats(character)), character, true)
         const title = document.createElement('div')
         title.className = 'lobbyTitle'
-        title.textContent = nameWithClass(character.name, characterClass?.name ?? character.entity) + ' (' + character.rarity + ')' + (characterClass ? ' · Tier ' + characterClass.tier : '')
+        title.textContent = nameWithClass(fullName(character), characterClass?.name ?? character.entity) + ' (' + character.rarity + ')' + (characterClass ? ' · Tier ' + characterClass.tier : '')
         const closeButton = document.createElement('button')
         closeButton.textContent = 'Close'
         closeButton.addEventListener('click', () => this.showDetails(undefined))
@@ -1482,7 +1483,7 @@ export class Lobby {
             title,
             this.createSection('Progress', [['Level', character.level], ['Experience', character.experience + '/' + experienceToNextLevel(character.level, character.rarity, isLateBloomer(character))], ['Stat points', character.statPoints], ['Talent', character.talent ? this.formatName(character.talent) : '-'], ['Nation', character.nation ? nationNames[character.nation] : '-'], ['Next class change', this.classChangeStatus(character)]]),
             this.createSection('Attributes', [['HP', attributes.maxHealt], ['AP', attributes.maxActionPoints], ['Ms', attributes.moveRange], ...(equippedActions(character).some(action => action.concentration) ? [['Concentration', attributes.maxConcentration] as [string, number]] : [])]),
-            this.createSection('Traits', traitRows(character)),
+            this.createTraitsSection(character),
             this.createStatsSection(character),
             this.createEquipmentSection(character),
             this.createBondsSection(character),
@@ -1546,16 +1547,39 @@ export class Lobby {
         return [section]
     }
 
+    private createTraitsSection(character: Character) {
+        const section = this.createSection('Traits · ' + activeDeeds(character).length + ' / ' + traitSlots(character) + ' earned', traitRows(character))
+        const rows = section.querySelectorAll('.sheetRow')
+        character.traits?.forEach((trait, index) => {
+            if (trait.origin !== "deed")
+                return
+            const button = document.createElement('button')
+            button.className = 'detailsButton'
+            button.textContent = trait.aside ? 'Activate' : 'Set aside'
+            button.disabled = !!trait.aside && activeDeeds(character).length >= traitSlots(character)
+            button.addEventListener('click', () => {
+                if (!toggleDeed(character, trait.key))
+                    return
+                writeSave(this.save)
+                this.render()
+                this.showDetails(character)
+            })
+            rows[index].append(button)
+        })
+        return section
+    }
+
     private createStatsSection(character: Character) {
         const section = this.createSection('Stats', [])
         const bonuses = equipmentBonuses(character)
+        const equipped = equippedStats(character)
         for (const stat of Object.keys(character.stats) as (keyof Stats)[]) {
             const row = document.createElement('div')
             row.className = 'sheetRow'
             const name = document.createElement('span')
             name.textContent = this.formatName(stat)
             const value = document.createElement('span')
-            value.textContent = String(character.stats[stat] + bonuses[stat]) + (bonuses[stat] ? ' (+' + bonuses[stat] + ')' : '')
+            value.textContent = String(equipped[stat]) + (bonuses[stat] ? ' (+' + bonuses[stat] + ')' : '')
             row.append(name)
             if (character.statPoints > 0) {
                 const plusButton = document.createElement('button')

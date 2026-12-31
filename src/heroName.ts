@@ -41,6 +41,10 @@ export function takenNames(save: { roster: { name?: string }[], memorial: { name
     return [...save.roster, ...save.memorial].map(hero => hero.name)
 }
 
+export function fullName(hero: { name?: string, nickname?: string }) {
+    return hero.name && hero.nickname ? hero.name + ' ' + hero.nickname : hero.name
+}
+
 export function nameWithClass(name: string | undefined, className: string) {
     return name ? name + ' · ' + className : className
 }

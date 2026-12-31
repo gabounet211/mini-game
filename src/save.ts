@@ -39,6 +39,7 @@ export interface ResearchState {
 
 export interface FallenHero {
     name: string,
+    nickname?: string,
     characterClass?: string,
     level: number,
     levelTitle: string,
