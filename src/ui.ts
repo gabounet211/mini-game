@@ -1,8 +1,9 @@
+import { nameWithClass } from "./heroName"
 import { Action, canUse, describeAction, spendAction } from "./action"
 import { objectiveText } from "./endCondition"
 import { Game } from "./game"
 import { Piece } from "./piece"
-import { undeadBonus } from "./characterClass"
+import { characterClasses, undeadBonus } from "./characterClass"
 import { willAuraSize, willDrain } from "./lich"
 import { describeEffect } from "./effect"
 import { itemName } from "./items"
@@ -124,7 +125,7 @@ export class Ui {
         this.sheet.style.display = piece ? 'flex' : 'none'
         if (!piece)
             return
-        this.sheetName.textContent = piece.name + ' (' + piece.character.rarity + ')'
+        this.sheetName.textContent = this.pieceTitle(piece) + ' (' + piece.character.rarity + ')'
         this.sheetDetails.replaceChildren(
             this.createSection('Attributes', [...(piece.effects.length ? [['Effects', piece.effects.map(describeEffect).join(', ')] as [string, string]] : []), ['Level', piece.character.level], ['Talent', piece.character.talent ? this.formatName(piece.character.talent) : '-'], ['Ms', piece.movePoints + ' / ' + piece.moveRange]]),
             this.createSection('Stats', Object.entries(piece.stats).map(([name, value]) => [this.formatName(name), value]), 'sheetGrid'),
@@ -194,12 +195,17 @@ export class Ui {
         }
     }
 
+    private pieceTitle(piece: Piece) {
+        const characterClass = piece.character.characterClass
+        return piece.character.name && characterClass ? nameWithClass(piece.character.name, characterClasses[characterClass].name) : piece.name
+    }
+
     private createCard(piece: Piece) {
         const element = document.createElement('div')
         element.className = 'partyCard'
         element.addEventListener('click', () => this.game.selector.selectPiece(piece))
         const name = document.createElement('div')
-        name.textContent = piece.name
+        name.textContent = this.pieceTitle(piece)
         const health = document.createElement('div')
         const bar = this.createBar()
         element.append(name, bar.element, health)

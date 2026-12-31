@@ -34,7 +34,7 @@ export function experienceShare(heroLevel: number, recommendedLevel?: number) {
 }
 
 export function characterName(character: Character) {
-    return character.characterClass ? characterClasses[character.characterClass].name : character.entity
+    return character.name ?? (character.characterClass ? characterClasses[character.characterClass].name : character.entity)
 }
 
 export function isDeadly(levelKey: string) {
@@ -63,7 +63,7 @@ export function applyCasualties(save: SaveData, heroes: Piece[], levelKey: strin
         }
         save.roster.splice(save.roster.indexOf(character), 1)
         save.lastTeam = save.lastTeam.filter(id => id !== character.id)
-        save.memorial.push({ name: characterName(character), level: character.level, levelTitle: levels.getLevel(levelKey).title, origin: character.origin, nation: character.nation, memories: unlockedMemoryCount(character) })
+        save.memorial.push({ name: characterName(character), characterClass: character.name ? character.characterClass : undefined, level: character.level, levelTitle: levels.getLevel(levelKey).title, origin: character.origin, nation: character.nation, memories: unlockedMemoryCount(character) })
         lines.push(characterName(character) + ' has fallen. Their equipment returns to the inventory.')
     }
     if (save.roster.length && save.roster.every(character => character.injured)) {

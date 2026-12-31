@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it } from "vitest"
 import { clearSave, loadOrCreateSave, loadSave, writeSave } from "./save"
 import { emptyResources } from "./base"
+import { heroNames } from "./heroName"
 
 beforeEach(() => {
     const store = new Map<string, string>()
@@ -15,6 +16,7 @@ describe("save", () => {
     it("starts a new save with 5 heroes and only the first level unlocked", () => {
         const save = loadOrCreateSave()
         expect(save.roster).toHaveLength(5)
+        expect(new Set(save.roster.map(character => character.name)).size).toBe(5)
         expect(save.unlockedLevels).toBe(1)
         expect(loadSave().roster.map(character => character.id)).toEqual(save.roster.map(character => character.id))
     })
@@ -25,6 +27,17 @@ describe("save", () => {
         expect(nation).toBeTruthy()
         for (let i = 0; i < 5; i++)
             expect(loadSave().roster[0].nation).toBe(nation)
+    })
+
+    it("names the heroes of an older save once, without duplicates, and leaves the memorial alone", () => {
+        const stored = (id: string) => ({ id, entity: "hero", rarity: "common", characterClass: "farmer", nation: "empire", origin: "farmer", stats: {}, level: 1, experience: 0, equipment: {} })
+        const memorial = [{ name: "Farmer", level: 2, levelTitle: "1-6" }]
+        localStorage.setItem("miniGameSave", JSON.stringify({ version: 1, roster: Array.from({ length: 30 }, (_, index) => stored("h" + index)), memorial }))
+        const names = loadSave().roster.map(character => character.name)
+        expect(new Set(names).size).toBe(30)
+        expect(names.every(name => heroNames.empire.includes(name!))).toBe(true)
+        expect(loadSave().roster.map(character => character.name)).toEqual(names)
+        expect(loadSave().memorial).toEqual(memorial)
     })
 
     it("fills fields missing from an older save", () => {

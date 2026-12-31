@@ -2,6 +2,7 @@ import { characterClasses, rarityTier, talentChance, talentWeight } from "./char
 import { Rarity, rarityBudget, rollStats, statNames, Stats, StatWeights } from "./stats"
 import { initSkills, KnownSkill } from "./skill"
 import { Nation, randomNation } from "./nation"
+import { randomHeroName } from "./heroName"
 
 export interface Equipment {
     weapon?: string,
@@ -11,6 +12,7 @@ export interface Equipment {
 
 export interface Character {
     id: string,
+    name?: string,
     entity: string,
     rarity: Rarity,
     characterClass?: string,
@@ -87,7 +89,7 @@ export function createCharacter(entity: string, rarity: Rarity, characterClass?:
     return character
 }
 
-export function createHero(entity: string, rarity = rollRarity(), random = Math.random): Character {
+export function createHero(entity: string, rarity = rollRarity(), random = Math.random, taken: (string | undefined)[] = []): Character {
     const choices = Object.keys(characterClasses).filter(key => characterClasses[key].starting && characterClasses[key].tier === rarityTier[rarity])
     const characterClass = choices[Math.floor(random() * choices.length)]
     const weights: StatWeights = { ...characterClasses[characterClass].statWeights }
@@ -96,13 +98,15 @@ export function createHero(entity: string, rarity = rollRarity(), random = Math.
         talent = statNames[Math.floor(random() * statNames.length)]
         weights[talent] = (weights[talent] ?? 1) + talentWeight
     }
+    const nation = randomNation(characterClass)
     const character: Character = {
         id: createId(),
+        name: randomHeroName(nation, taken),
         entity,
         rarity,
         characterClass,
         origin: characterClass,
-        nation: randomNation(characterClass),
+        nation,
         talent,
         stats: rollStats(rarityBudget[rarity], weights, random),
         level: 1,
