@@ -9,6 +9,7 @@ import { levels } from "./gltf";
 import { concentrationBreakEvent, phylacteryEvent } from "./piece";
 import { showStory, storyBefore } from "./story";
 import { traitEvent } from "./trait";
+import { barkEvent } from "./bark";
 
 
 
@@ -51,6 +52,7 @@ export class Game {
         this.scene.add(this.sun)
 
         concentrationBreakEvent.notify = (piece, lost) => this.ui.showBanner(piece.name + " is hit and loses " + lost + " concentration")
+        barkEvent.notify = (piece, text, rank) => this.ui.showBark(piece, text, rank)
         traitEvent.notify = (piece, key) => this.ui.announceTrait(piece, key)
         phylacteryEvent.notify = lich => this.ui.showBanner("The phylactery is destroyed · " + lich.name + " can now be killed")
         this.gameLogic = new GameLogic(this.scene, this.cameraControle, team, levelKey, reserve);

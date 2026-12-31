@@ -1,5 +1,6 @@
 import { fullName, nameWithClass } from "./heroName"
 import { traitRows, traits } from "./trait"
+import { personalityNames } from "./bark"
 import { Action, canUse, describeAction, spendAction } from "./action"
 import { objectiveText } from "./endCondition"
 import { Game } from "./game"
@@ -14,6 +15,9 @@ import { levels } from "./gltf"
 import { storyAfter } from "./story"
 
 
+
+const barkDuration = 2200
+const barkHeight = 1.1
 
 export class Ui {
 
@@ -32,6 +36,8 @@ export class Ui {
     private turnBanner = document.createElement('div')
     private traitBanner = document.createElement('div')
     private traitReveals: string[] = []
+    private barkBubble = document.createElement('div')
+    private speaker?: { piece: Piece, rank: number, until: number }
     private objective = document.createElement('div')
     private actionButtonsByAction = new Map<Action, HTMLButtonElement>()
     private bannerTimeout: number | undefined
@@ -62,7 +68,8 @@ export class Ui {
 
         this.turnBanner.id = 'turnBanner'
         this.traitBanner.id = 'traitBanner'
-        document.body.append(this.turnBanner, this.traitBanner)
+        this.barkBubble.id = 'barkBubble'
+        document.body.append(this.turnBanner, this.traitBanner, this.barkBubble)
 
         this.objective.id = 'objective'
         document.body.append(this.objective)
@@ -74,6 +81,7 @@ export class Ui {
         this.updateCards()
         this.updateSheet()
         this.updateEndScreen()
+        this.updateBark()
     }
 
     private updateObjective() {
@@ -131,7 +139,7 @@ export class Ui {
             return
         this.sheetName.textContent = this.pieceTitle(piece, fullName(piece.character)) + ' (' + piece.character.rarity + ')'
         this.sheetDetails.replaceChildren(
-            this.createSection('Attributes', [...(piece.effects.length ? [['Effects', piece.effects.map(describeEffect).join(', ')] as [string, string]] : []), ['Level', piece.character.level], ['Talent', piece.character.talent ? this.formatName(piece.character.talent) : '-'], ['Ms', piece.movePoints + ' / ' + piece.moveRange]]),
+            this.createSection('Attributes', [...(piece.effects.length ? [['Effects', piece.effects.map(describeEffect).join(', ')] as [string, string]] : []), ['Level', piece.character.level], ['Talent', piece.character.talent ? this.formatName(piece.character.talent) : '-'], ...(piece.character.personality ? [['Personality', personalityNames[piece.character.personality]] as [string, string]] : []), ['Ms', piece.movePoints + ' / ' + piece.moveRange]]),
             ...(piece.player && piece.character.traits ? [this.createSection('Traits', traitRows(piece.character, piece.revealedTraits), 'sheetActions')] : []),
             this.createSection('Stats', Object.entries(piece.stats).map(([name, value]) => [this.formatName(name), value]), 'sheetGrid'),
             this.createSection('Equipment', [['Weapon', (piece.character.equipment.weapon ? itemName(piece.character.equipment.weapon) : '-')], ['Armor', (piece.character.equipment.armor ? itemName(piece.character.equipment.armor) : '-')], ['Jewelry', (piece.character.equipment.jewelry ? itemName(piece.character.equipment.jewelry) : '-')]]),
@@ -249,6 +257,26 @@ export class Ui {
         this.turnBanner.classList.add('visible')
         clearTimeout(this.bannerTimeout)
         this.bannerTimeout = window.setTimeout(() => this.turnBanner.classList.remove('visible'), 1500)
+    }
+
+    showBark(piece: Piece, text: string, rank: number) {
+        if (this.speaker && this.speaker.piece.healt > 0 && performance.now() < this.speaker.until && rank <= this.speaker.rank)
+            return false
+        this.speaker = { piece, rank, until: performance.now() + barkDuration }
+        this.barkBubble.textContent = text
+        return true
+    }
+
+    private updateBark() {
+        if (this.speaker && (this.speaker.piece.healt <= 0 || performance.now() >= this.speaker.until))
+            this.speaker = undefined
+        const point = this.speaker?.piece.obj.position.clone().setY(barkHeight).project(this.game.camera)
+        const visible = !!point && point.z < 1 && Math.abs(point.x) < 1 && Math.abs(point.y) < 1
+        this.barkBubble.classList.toggle('visible', visible)
+        if (!point || !visible)
+            return
+        this.barkBubble.style.left = (point.x + 1) / 2 * window.innerWidth + 'px'
+        this.barkBubble.style.top = (1 - point.y) / 2 * window.innerHeight + 'px'
     }
 
     announceTrait(piece: Piece, key: string) {

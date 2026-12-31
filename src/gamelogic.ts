@@ -8,7 +8,8 @@ import { CameraControle } from "./cameraControle";
 import { Character, createCharacter } from "./character";
 import { Piece, PieceConfig } from "./piece";
 import { concentrationRegen } from "./action";
-import { grantDefeatResults, grantVictoryRewards } from "./rewards";
+import { bark } from "./bark";
+import { combatMvp, grantDefeatResults, grantVictoryRewards } from "./rewards";
 import { Drug, drugAction, drugs, drugStock } from "./drug";
 import { loadSave } from "./save";
 import { heroBonds } from "./bond";
@@ -91,6 +92,9 @@ export class GameLogic {
     startBattle() {
         if (this.state === "Placement")
             this.state = "PlayerTurn"
+        const speaker = this.heroes[Math.floor(Math.random() * this.heroes.length)]
+        if (speaker)
+            bark(speaker, "start")
     }
 
     checkEnd() {
@@ -105,6 +109,9 @@ export class GameLogic {
         else if (this.victory.check(battle)) {
             this.state = "Victory"
             this.rewards = grantVictoryRewards(this.heroes, this.levelKey)
+            const speaker = combatMvp(this.heroes) ?? this.heroes.find(hero => hero.healt > 0)
+            if (speaker)
+                bark(speaker, "victory")
         }
     }
 

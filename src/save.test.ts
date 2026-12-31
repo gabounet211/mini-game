@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it } from "vitest"
 import { clearSave, loadOrCreateSave, loadSave, writeSave } from "./save"
 import { emptyResources } from "./base"
 import { heroNames } from "./heroName"
+import type { HeroTrait } from "./trait"
 
 beforeEach(() => {
     const store = new Map<string, string>()
@@ -40,13 +41,14 @@ describe("save", () => {
         expect(loadSave().memorial).toEqual(memorial)
     })
 
-    it("gives a hero from an older save one hidden trait that stays the same on the next load", () => {
+    it("gives a hero from an older save one hidden trait and a personality that stay the same on the next load", () => {
         localStorage.setItem("miniGameSave", JSON.stringify({ version: 1, roster: [{ id: "a", entity: "hero", rarity: "rare", characterClass: "guard", stats: {}, level: 3, experience: 0, equipment: {} }] }))
-        const traits = loadSave().roster[0].traits!
+        const { traits, personality } = loadSave().roster[0] as { traits: HeroTrait[], personality: string }
+        expect(personality).toBeTruthy()
         expect(traits).toHaveLength(1)
         expect(traits[0].discovered).toBe(false)
         for (let i = 0; i < 5; i++)
-            expect(loadSave().roster[0].traits).toEqual(traits)
+            expect(loadSave().roster[0]).toMatchObject({ traits, personality })
     })
 
     it("fills fields missing from an older save", () => {

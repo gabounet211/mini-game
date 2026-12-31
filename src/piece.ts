@@ -8,6 +8,7 @@ import { channelConcentration, equippedStats, ItemPower, itemPowers, lifeOnKillH
 import { equippedActions } from "./skill";
 import type { Drug } from "./drug";
 import type { Grid } from "./grid";
+import { bark, BarkMoment, barkNearDeath } from "./bark";
 import { hasTrait, revealTrait, toleratedDamage, traitAttributes, traitResistance } from "./trait";
 import { burnDamage, effectStatChanges, EffectKind, harmfulEffects, poisonDamage, StatusEffect } from "./effect";
 
@@ -103,6 +104,8 @@ export class Piece {
     lastEnemy?: Piece
     attacked = false
     struck = false
+    hasStruck = false
+    saidBarks = new Set<BarkMoment>()
     raceKills: Partial<Record<Race, number>> = {}
     rested = false
     moved = false
@@ -375,6 +378,8 @@ export class Piece {
             healer.skillRecord(healer.activeSkill).healing += Math.max(0, this.healt - before)
         if (hasTrait(healer?.character, "mender"))
             this.shortenHarm()
+        if (healer && healer !== this && this.healt > before)
+            bark(this, "healed")
     }
 
     takeDamage(amount: number, kind: DamageKind, attacker?: Piece, direct = true) {
@@ -400,6 +405,7 @@ export class Piece {
         if (attacker && attacker.player !== this.player)
             attacker.damageDealt += Math.min(damage, Math.max(0, this.healt))
         this.healt -= damage
+        barkNearDeath(this)
         if (direct)
             this.breakConcentration(attacker)
         if (direct && attacker && attacker.player !== this.player && attacker.healt > 0 && this.powers.has("thorns"))

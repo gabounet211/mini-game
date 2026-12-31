@@ -8,6 +8,7 @@ import { AreaShape, areaCells, piecesInArea } from "./area"
 import { Vector2 } from "three"
 import type { AwakeningCondition } from "./awakening"
 import { bondBonus } from "./bond"
+import { bark, barkFirstBlow } from "./bark"
 import { maxPassiveDamage, revealTrait, rollCritical, traitDamage } from "./trait"
 
 
@@ -60,6 +61,8 @@ export function critChance(user: Piece, action?: Action) {
 export function dealDamage(game: Game, target: Piece, amount: number, kind: DamageKind, user: Piece) {
     user.attacked = true
     target.takeDamage(amount, kind, user)
+    if (target.player !== user.player)
+        barkFirstBlow(user)
     const grid = game?.gameLogic?.grid
     const from = grid?.getPosition(user)
     const to = grid?.getPosition(target)
@@ -69,7 +72,10 @@ export function dealDamage(game: Game, target: Piece, amount: number, kind: Dama
 
 export function rollDamage(amount: number, user: Piece, action?: Action) {
     const total = amount + (action?.bonusDamage ?? 0)
-    return rollCritical(user, critChance(user, action), critRoll.next()) ? total * critMultiplier : total
+    if (!rollCritical(user, critChance(user, action), critRoll.next()))
+        return total
+    bark(user, "critical")
+    return total * critMultiplier
 }
 
 export function canUse(piece: Piece, action: Action) {

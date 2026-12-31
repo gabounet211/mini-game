@@ -1,6 +1,7 @@
 import { BufferAttribute, BufferGeometry, Group, LineBasicMaterial, LineSegments, Object3D, PerspectiveCamera, Points, PointsMaterial, Raycaster, Vector2, Vector3 } from "three";
 import { Piece, PieceConfig, phylacteryEvent } from "./piece";
 import { Character } from "./character";
+import { bark, barkAllyFalls } from "./bark";
 
 const raycaster = new Raycaster
 export class Grid {
@@ -124,12 +125,16 @@ export class Grid {
                     if (race)
                         cell.lastAttacker.raceKills[race] = (cell.lastAttacker.raceKills[race] ?? 0) + 1
                     cell.lastAttacker.onKill()
+                    bark(cell.lastAttacker, "kill")
                     if (cell.lastSkill)
                         cell.lastAttacker.skillRecord(cell.lastSkill).kills++
                     if (cell.config.champion)
                         cell.lastAttacker.championKill = true
                 }
+                const [x, y] = index.split(',').map(Number)
+                const witnesses = this.getPieces(cell.player).map(piece => ({ piece, distance: Grid.manathanDistance(this.getPosition(piece)!, new Vector2(x, y)) }))
                 this.cells[index] = true
+                barkAllyFalls(cell, witnesses)
                 phylacteryFell ||= !!cell.config.phylactery
                 this.fallen.push(cell)
                 this.dying.push(cell)

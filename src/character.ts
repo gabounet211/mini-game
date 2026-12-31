@@ -5,6 +5,7 @@ import { Nation, randomNation } from "./nation"
 import { randomHeroName } from "./heroName"
 import type { Deed } from "./deed"
 import { HeroTrait, rollTraits } from "./trait"
+import { Personality, randomPersonality } from "./bark"
 
 export interface Equipment {
     weapon?: string,
@@ -36,6 +37,7 @@ export interface Character {
     origin?: string,
     traits?: HeroTrait[],
     combats?: number,
+    personality?: Personality,
     deeds?: Partial<Record<Deed, number>>,
 }
 
@@ -115,6 +117,7 @@ export function createHero(entity: string, rarity = rollRarity(), random = Math.
         nation,
         talent,
         traits: rollTraits(rarity, random),
+        personality: randomPersonality(random),
         stats: rollStats(rarityBudget[rarity], weights, random),
         level: 1,
         experience: 0,
