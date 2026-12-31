@@ -13,6 +13,7 @@ import { applyResearch } from "./research"
 import { applyDrugUse } from "./drug"
 import { unlockedMemoryCount } from "./memory"
 import { applyDeeds } from "./deed"
+import { addDoubt, applyDoubt, mourners, sacrificeDoubt } from "./doubt"
 import { applyTraits, isLateBloomer, lateBloomerExperience, lateBloomerLevel, lateBloomerPoints } from "./trait"
 
 export const killExperience = 6
@@ -115,6 +116,8 @@ export function transferExperience(save: SaveData, from: Character, to: Characte
         if (item)
             save.inventory.push(item)
     }
+    for (const mourner of mourners(save, from))
+        addDoubt(mourner, sacrificeDoubt)
     save.roster.splice(save.roster.indexOf(from), 1)
     return addExperience(to, sacrificeValue(from))
 }
@@ -169,6 +172,8 @@ export function awakeningTriggers(hero: Piece) {
         triggers.push('survived at ' + hero.lowestHealt + ' HP')
     if (hero.championKill)
         triggers.push('struck down the champion')
+    if (hero.healt > 0 && hero.foundResolve)
+        triggers.push('found new resolve')
     return triggers
 }
 
@@ -203,7 +208,7 @@ function battleOf(levelKey: string, won: boolean) {
 
 export function grantDefeatResults(heroes: Piece[], levelKey: string) {
     const save = loadSave()
-    const lines = [...applyHarvest(save, heroes.map(hero => hero.character.id)), ...applyResearch(save, heroes.map(hero => hero.character.id)), ...applyCasualties(save, heroes, levelKey), ...applyMastery(save, heroes), ...applyMvp(save, heroes), ...applyAwakening(save, heroes), ...applyBonds(save, heroes, characterName), ...applyTraits(save, heroes, false, characterName), ...applyDeeds(save, heroes, battleOf(levelKey, false), characterName)]
+    const lines = [...applyHarvest(save, heroes.map(hero => hero.character.id)), ...applyResearch(save, heroes.map(hero => hero.character.id)), ...applyCasualties(save, heroes, levelKey), ...applyMastery(save, heroes), ...applyMvp(save, heroes), ...applyAwakening(save, heroes), ...applyBonds(save, heroes, characterName), ...applyDoubt(save, heroes, false, combatMvp(heroes), characterName), ...applyTraits(save, heroes, false, characterName), ...applyDeeds(save, heroes, battleOf(levelKey, false), characterName)]
     applyDrugUse(save, heroes)
     for (const hero of heroes) {
         const character = save.roster.find(candidate => candidate.id === hero.character.id)
@@ -223,7 +228,7 @@ export function applyMaterials(save: SaveData, levelKey: string) {
 
 export function grantVictoryRewards(heroes: Piece[], levelKey: string) {
     const save = loadSave()
-    const lines = [...applyHarvest(save, heroes.map(hero => hero.character.id)), ...applyResearch(save, heroes.map(hero => hero.character.id)), ...applyCasualties(save, heroes, levelKey), ...applyMastery(save, heroes), ...applyMvp(save, heroes), ...applyAwakening(save, heroes), ...applyBonds(save, heroes, characterName), ...applyTraits(save, heroes, true, characterName), ...applyDeeds(save, heroes, battleOf(levelKey, true), characterName)]
+    const lines = [...applyHarvest(save, heroes.map(hero => hero.character.id)), ...applyResearch(save, heroes.map(hero => hero.character.id)), ...applyCasualties(save, heroes, levelKey), ...applyMastery(save, heroes), ...applyMvp(save, heroes), ...applyAwakening(save, heroes), ...applyBonds(save, heroes, characterName), ...applyDoubt(save, heroes, true, combatMvp(heroes), characterName), ...applyTraits(save, heroes, true, characterName), ...applyDeeds(save, heroes, battleOf(levelKey, true), characterName)]
     applyDrugUse(save, heroes)
     const keys = levels.keys()
     const nextUnlocked = Math.min(keys.length, keys.indexOf(levelKey) + 2)

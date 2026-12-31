@@ -2,6 +2,7 @@ import { BufferAttribute, BufferGeometry, Group, LineBasicMaterial, LineSegments
 import { Piece, PieceConfig, phylacteryEvent } from "./piece";
 import { Character } from "./character";
 import { bark, barkAllyFalls } from "./bark";
+import { witnessFall } from "./doubt";
 
 const raycaster = new Raycaster
 export class Grid {
@@ -135,6 +136,7 @@ export class Grid {
                 const witnesses = this.getPieces(cell.player).map(piece => ({ piece, distance: Grid.manathanDistance(this.getPosition(piece)!, new Vector2(x, y)) }))
                 this.cells[index] = true
                 barkAllyFalls(cell, witnesses)
+                witnessFall(cell, witnesses.map(({ piece }) => piece))
                 phylacteryFell ||= !!cell.config.phylactery
                 this.fallen.push(cell)
                 this.dying.push(cell)

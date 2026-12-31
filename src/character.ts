@@ -38,6 +38,7 @@ export interface Character {
     traits?: HeroTrait[],
     combats?: number,
     personality?: Personality,
+    doubt?: number,
     deeds?: Partial<Record<Deed, number>>,
 }
 

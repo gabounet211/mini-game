@@ -75,7 +75,7 @@ export class Selector {
             if (!(ev.target instanceof HTMLCanvasElement))
                 return
             ev.preventDefault()
-            if (this.hoveredCase === undefined) {
+            if (this.ui.game.busy || this.hoveredCase === undefined) {
                 return;
             }
 
@@ -182,7 +182,7 @@ export class Selector {
     }
 
     selectPiece(piece: Piece) {
-        if (!this.isPlayerEntity(piece))
+        if (this.ui.game.busy || !this.isPlayerEntity(piece))
             return
         if (this.selected === piece) {
             this.unselect()
@@ -314,7 +314,7 @@ export class Selector {
     }
 
     private isPlayerEntity(entity: any): entity is Piece {
-        return entity instanceof Piece && entity.player && !entity.config.npc && (this.gameLogic.state === "PlayerTurn" || this.gameLogic.state === "Placement")
+        return entity instanceof Piece && entity.player && !entity.config.npc && !entity.shaken && (this.gameLogic.state === "PlayerTurn" || this.gameLogic.state === "Placement")
     }
 
 }
