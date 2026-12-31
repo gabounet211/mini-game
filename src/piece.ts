@@ -105,6 +105,10 @@ export class Piece {
     attacked = false
     struck = false
     hasStruck = false
+    doubt = 0
+    doubtTested = false
+    shaken = false
+    foundResolve = false
     rolledCritical = false
     saidBarks = new Set<BarkMoment>()
     raceKills: Partial<Record<Race, number>> = {}
@@ -143,6 +147,7 @@ export class Piece {
         this.maxConcentration = attributes.maxConcentration
         this.concentration = this.maxConcentration
         this.usesConcentration = this.actions.some(action => action.concentration)
+        this.doubt = player ? character.doubt ?? 0 : 0
         this.offset = config.offset;
         if (!player)
             this.obj.rotation.y = Math.PI
@@ -343,6 +348,7 @@ export class Piece {
 
     endOwnTurn() {
         this.turnsPlayed++
+        this.shaken = false
         this.rested = !this.attacked
         this.attacked = false
         this.struck = false

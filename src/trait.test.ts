@@ -53,14 +53,13 @@ beforeEach(() => {
 })
 
 describe("rolling traits", () => {
-    it("gives 1 trait to a common hero and 1 or 2 above, never opposites, two flaws or Coward", () => {
+    it("gives 1 trait to a common hero and 1 or 2 above, never opposites or two flaws", () => {
         for (const rarity of ["common", "uncommon", "rare", "legendary"] as Rarity[]) {
             const counts = new Set<number>()
             for (let i = 0; i < 500; i++) {
                 const keys = rollTraits(rarity).map(trait => trait.key)
                 counts.add(keys.length)
                 expect(new Set(keys).size).toBe(keys.length)
-                expect(keys).not.toContain("coward")
                 expect(keys.filter(key => traits[key].flaw).length).toBeLessThanOrEqual(1)
                 expect(oppositeTraits.some(pair => pair.every(key => keys.includes(key)))).toBe(false)
             }
@@ -238,9 +237,11 @@ describe("discovering traits", () => {
         const eaten = saveWith(glutton)
         applyTraits(eaten, [piece(true, glutton)], true, () => "Renzo")
         expect(eaten.resources.food).toBe(0)
+        expect(glutton.doubt).toBe(1)
         eaten.resources.food = 2
         applyTraits(eaten, [piece(true, glutton)], false, () => "Renzo")
         expect(eaten.resources.food).toBe(1)
+        expect(glutton.doubt).toBe(1)
         expect(glutton.traits![0].discovered).toBe(true)
     })
 })

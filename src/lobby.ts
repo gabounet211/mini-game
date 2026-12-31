@@ -20,6 +20,7 @@ import { nationNames } from "./nation"
 import { fullName, nameWithClass, takenNames } from "./heroName"
 import { activeDeeds, toggleDeed, traitSlots } from "./deed"
 import { personalityNames } from "./bark"
+import { maxDoubt, mourners, sacrificeDoubt } from "./doubt"
 import { isLateBloomer, traitAttributes, traitRows } from "./trait"
 import { brewDrug, drugInfo, drugs, drugStock } from "./drug"
 import { isMemoryUnlocked, memoryTexts, memoryUnlocks, memoryUnlockText, unlockedMemoryCount } from "./memory"
@@ -673,6 +674,13 @@ export class Lobby {
 
         const footer = document.createElement('div')
         footer.className = 'altarFooter'
+        const grieving = sacrifice ? mourners(this.save, sacrifice) : []
+        if (grieving.length) {
+            const grief = document.createElement('span')
+            grief.className = 'heroDetails'
+            grief.textContent = '+' + sacrificeDoubt + ' doubt for bonded heroes: ' + grieving.map(characterName).join(', ')
+            footer.append(grief)
+        }
         if (this.confirmingTransfer) {
             const warning = document.createElement('span')
             warning.className = 'lobbyWarning'
@@ -1444,6 +1452,7 @@ export class Lobby {
             + (character.injured ? (canFightInjured(this.save) ? ' · Injured: starts at half HP' : ' · Injured: misses the next combat') : '')
             + (isHarvesting(this.save, character) ? ' · At the base: ' + resourceNames[this.save.harvest[character.id]] : '')
             + (isResearching(this.save, character) ? ' · At the base: Research' : '')
+            + (character.doubt ? ' · Doubt ' + character.doubt + '/' + maxDoubt : '')
             + (this.facedChampion(character) ? ' · Already faced the champion' : '')
         pick.append(name, details)
 
@@ -1482,7 +1491,7 @@ export class Lobby {
         closeButton.addEventListener('click', () => this.showDetails(undefined))
         this.details.replaceChildren(
             title,
-            this.createSection('Progress', [['Level', character.level], ['Experience', character.experience + '/' + experienceToNextLevel(character.level, character.rarity, isLateBloomer(character))], ['Stat points', character.statPoints], ['Talent', character.talent ? this.formatName(character.talent) : '-'], ['Personality', character.personality ? personalityNames[character.personality] : '-'], ['Nation', character.nation ? nationNames[character.nation] : '-'], ['Next class change', this.classChangeStatus(character)]]),
+            this.createSection('Progress', [['Level', character.level], ['Experience', character.experience + '/' + experienceToNextLevel(character.level, character.rarity, isLateBloomer(character))], ['Stat points', character.statPoints], ['Talent', character.talent ? this.formatName(character.talent) : '-'], ['Personality', character.personality ? personalityNames[character.personality] : '-'], ['Doubt', (character.doubt ?? 0) + ' / ' + maxDoubt], ['Nation', character.nation ? nationNames[character.nation] : '-'], ['Next class change', this.classChangeStatus(character)]]),
             this.createSection('Attributes', [['HP', attributes.maxHealt], ['AP', attributes.maxActionPoints], ['Ms', attributes.moveRange], ...(equippedActions(character).some(action => action.concentration) ? [['Concentration', attributes.maxConcentration] as [string, number]] : [])]),
             this.createTraitsSection(character),
             this.createStatsSection(character),

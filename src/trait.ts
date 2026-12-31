@@ -3,6 +3,7 @@ import type { Piece } from "./piece"
 import type { SaveData } from "./save"
 import type { deriveAttributes, Rarity } from "./stats"
 import { resourceNames, resources } from "./base"
+import { addDoubt, hungerDoubt } from "./doubt"
 
 export type TraitOrigin = "nature" | "deed"
 
@@ -20,7 +21,6 @@ interface Trait {
     text: string
     flaw?: boolean
     permanent?: boolean
-    waiting?: boolean
     nickname?: string
 }
 
@@ -41,8 +41,8 @@ export const traits: Record<string, Trait> = {
     heavyFeet: { name: "Heavy Feet", phrase: "has Heavy Feet", text: "Ms -1", flaw: true, permanent: true },
     dullEyes: { name: "Dull Eyes", phrase: "has Dull Eyes", text: "never lands a critical hit", flaw: true },
     bloodShy: { name: "Blood-Shy", phrase: "is Blood-Shy", text: "-1 damage below half HP", flaw: true },
-    glutton: { name: "Glutton", phrase: "is a Glutton", text: "eats 1 food after each combat", flaw: true },
-    coward: { name: "Coward", phrase: "is a Coward", text: "loses heart when an ally falls", flaw: true, waiting: true },
+    glutton: { name: "Glutton", phrase: "is a Glutton", text: "eats 1 food after each combat, or gains 1 doubt without food", flaw: true },
+    coward: { name: "Coward", phrase: "is a Coward", text: "1 more doubt when an ally falls", flaw: true },
     painTolerance: { name: "Pain Tolerance", phrase: "endures the pain", text: "poison and burn deal 1 less damage", nickname: "the Tough" },
     battleHardened: { name: "Battle-Hardened", phrase: "is Battle-Hardened", text: "poison and burn deal 1 less damage, first attack of the turn +1 damage below 5 HP", nickname: "the Unbroken" },
     goblinBane: { name: "Goblin Bane", phrase: "is a Goblin Bane", text: "+1 damage against goblins", nickname: "the Goblin Hunter" },
@@ -76,7 +76,7 @@ function areOpposite(first: string, second: string) {
 
 export function rollTraits(rarity: Rarity, random = Math.random): HeroTrait[] {
     const pick = (flaw: boolean, other?: string) => {
-        const choices = Object.keys(traits).filter(key => !traits[key].nickname && !!traits[key].flaw === flaw && !traits[key].waiting && key !== other && !(other && areOpposite(key, other)))
+        const choices = Object.keys(traits).filter(key => !traits[key].nickname && !!traits[key].flaw === flaw && key !== other && !(other && areOpposite(key, other)))
         return choices[Math.floor(random() * choices.length)]
     }
     const keys = [pick(random() < flawChance)]
@@ -213,10 +213,14 @@ export function applyTraits(save: SaveData, heroes: Piece[], won: boolean, name:
             revealed.add("scavenger")
             lines.push(name(character) + ' scavenged 1 ' + resourceNames[resource])
         }
-        if (hasTrait(character, "glutton") && save.resources.food > 0) {
-            save.resources.food--
+        if (hasTrait(character, "glutton")) {
+            const fed = save.resources.food > 0
+            if (fed)
+                save.resources.food--
+            else
+                addDoubt(character, hungerDoubt)
             revealed.add("glutton")
-            lines.push(name(character) + ' ate 1 ' + resourceNames.food)
+            lines.push(name(character) + (fed ? ' ate 1 ' + resourceNames.food : ' found nothing to eat: +1 doubt'))
         }
         for (const trait of character.traits) {
             if (trait.discovered || !(revealed.has(trait.key) || traits[trait.key].permanent || character.combats >= combatsToDiscover))

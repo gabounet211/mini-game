@@ -10,6 +10,8 @@ import { concentrationBreakEvent, phylacteryEvent } from "./piece";
 import { showStory, storyBefore } from "./story";
 import { traitEvent } from "./trait";
 import { barkEvent } from "./bark";
+import { testDoubt } from "./doubt";
+import { playShakenTurn } from "./shaken";
 
 
 
@@ -24,6 +26,7 @@ export class Game {
     gameLogic: GameLogic
     selector: Selector;
     audio: AudioManager;
+    busy = false
 
     constructor(team: Character[], levelKey: string, reserve?: Character) {
         this.renderer = new WebGLRenderer({
@@ -76,9 +79,10 @@ export class Game {
             this.gameLogic.startBattle()
             this.ui.setEndTurnLabel('End turn')
             this.announceTurn()
+            this.playDoubt()
             return
         }
-        if (this.gameLogic.state !== "PlayerTurn")
+        if (this.busy || this.gameLogic.state !== "PlayerTurn")
             return
         this.selector.unselect()
         this.gameLogic.endTurn()
@@ -114,6 +118,37 @@ export class Game {
         } finally {
             this.gameLogic.endTurn()
             this.announceTurn()
+            this.playDoubt()
+        }
+    }
+
+    private async playDoubt() {
+        this.gameLogic.checkEnd()
+        if (this.gameLogic.state !== "PlayerTurn")
+            return
+        const shaken = this.gameLogic.grid.getPieces(true).filter(piece => {
+            const outcome = testDoubt(piece)
+            if (outcome)
+                this.ui.announce(piece.name + (outcome === "resolve" ? ' finds new resolve!' : ' is shaken and acts alone!'))
+            return outcome === "shaken"
+        })
+        if (!shaken.length)
+            return
+        this.busy = true
+        this.selector.unselect()
+        try {
+            for (const piece of shaken) {
+                await new Promise(resolve => setTimeout(resolve, 1200))
+                this.gameLogic.checkEnd()
+                if (this.gameLogic.state !== "PlayerTurn")
+                    break
+                if (piece.healt <= 0)
+                    continue
+                await playShakenTurn(piece, this)
+                this.gameLogic.grid.removeDead()
+            }
+        } finally {
+            this.busy = false
         }
     }
 }

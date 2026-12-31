@@ -39,7 +39,7 @@ export function nearestFirstInitiative(piece: Piece, game: Game) {
 
 export function attackActions(piece: Piece) {
     return piece.actions
-        .filter(action => action.needsTarget && (action.targets ?? "enemy") === "enemy" && canUse(piece, action))
+        .filter(action => action.needsTarget && (action.targets ?? "enemy") === "enemy" && canUse(piece, action) && !(piece.shaken && action.friendlyFire))
         .sort((a, b) => b.cost - a.cost || b.range - a.range)
 }
 
@@ -105,7 +105,7 @@ export function weakestInRange(piece: Piece, candidates: Piece[], game: Game) {
     return inRange.reduce((weakest, candidate) => candidate.healt < weakest.healt ? candidate : weakest)
 }
 
-function distanceToEnemies(piece: Piece, game: Game) {
+export function distanceToEnemies(piece: Piece, game: Game) {
     const grid = game.gameLogic.grid
     const maps = grid.getPieces(!piece.player)
         .map(enemy => grid.getPosition(enemy))

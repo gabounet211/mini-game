@@ -180,6 +180,20 @@ canvas {
   background-color: #5BC08A;
 }
 
+.doubtFill{
+  background-color: #9A7BD0;
+}
+
+.doubtText{
+  font-size: 0.8em;
+  color: var(--text-soft);
+}
+
+.doubtText.heavyDoubt{
+  color: #C9A6FF;
+  font-weight: 700;
+}
+
 .actionStatus{
   display: flex;
   flex-direction: column;

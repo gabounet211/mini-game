@@ -1,6 +1,7 @@
 import { fullName, nameWithClass } from "./heroName"
 import { traitRows, traits } from "./trait"
 import { personalityNames } from "./bark"
+import { heavyDoubt, maxDoubt } from "./doubt"
 import { Action, canUse, describeAction, spendAction } from "./action"
 import { objectiveText } from "./endCondition"
 import { Game } from "./game"
@@ -24,7 +25,7 @@ export class Ui {
     private actionButtons = document.createElement('div')
     private endTurnButton = document.createElement('button')
     private partyCards = document.createElement('div')
-    private cards = new Map<Piece, { element: HTMLDivElement, health: HTMLDivElement, bar: HTMLDivElement }>()
+    private cards = new Map<Piece, { element: HTMLDivElement, health: HTMLDivElement, bar: HTMLDivElement, doubt: HTMLDivElement, doubtBar: HTMLDivElement }>()
     private sheet = document.createElement('div')
     private sheetName = document.createElement('div')
     private sheetHealth = document.createElement('div')
@@ -205,6 +206,9 @@ export class Ui {
             card.element.classList.toggle('selected', piece === this.game.selector.selected)
             this.setText(card.health, 'HP: ' + piece.healt + '/' + piece.maxHealt)
             this.setBar(card.bar, piece.healt, piece.maxHealt)
+            this.setText(card.doubt, 'Doubt: ' + piece.doubt + '/' + maxDoubt)
+            this.setBar(card.doubtBar, piece.doubt, maxDoubt)
+            card.doubt.classList.toggle('heavyDoubt', piece.doubt >= heavyDoubt)
         }
     }
 
@@ -221,9 +225,15 @@ export class Ui {
         name.textContent = this.pieceTitle(piece)
         const health = document.createElement('div')
         const bar = this.createBar()
+        const doubt = document.createElement('div')
+        doubt.className = 'doubtText'
+        const doubtBar = this.createBar()
+        doubtBar.fill.classList.add('doubtFill')
         element.append(name, bar.element, health)
+        if (!piece.config.npc)
+            element.append(doubtBar.element, doubt)
         this.partyCards.append(element)
-        return { element, health, bar: bar.fill }
+        return { element, health, bar: bar.fill, doubt, doubtBar: doubtBar.fill }
     }
 
     private createBar() {
@@ -281,11 +291,15 @@ export class Ui {
     }
 
     announceTrait(piece: Piece, key: string) {
-        this.traitReveals.push(piece.name + ' ' + traits[key].phrase + '!')
-        if (this.traitReveals.length === 1)
-            this.showNextTrait()
+        this.announce(piece.name + ' ' + traits[key].phrase + '!')
         if (this.inspected === piece)
             this.showSheet(piece)
+    }
+
+    announce(text: string) {
+        this.traitReveals.push(text)
+        if (this.traitReveals.length === 1)
+            this.showNextTrait()
     }
 
     private showNextTrait() {
