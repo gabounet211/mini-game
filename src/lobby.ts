@@ -757,7 +757,7 @@ export class Lobby {
 
     private heroLabel(character: Character) {
         const characterClass = character.characterClass ? characterClasses[character.characterClass] : undefined
-        return nameWithClass(character.name, characterClass?.name ?? character.entity) + ' (' + character.rarity + ')' + (characterClass ? ' · Tier ' + characterClass.tier : '') + ' - Level ' + character.level
+        return nameWithClass(character.name, characterClass?.name ?? character.entity) + ' (' + character.rarity + ') - Level ' + character.level
     }
 
     private fallenLabel(fallen: FallenHero) {
