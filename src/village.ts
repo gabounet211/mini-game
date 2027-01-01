@@ -1,8 +1,10 @@
 import { Building, buildingNames } from "./lobby"
-import { SaveData } from "./save"
+import { SaveData, writeSave } from "./save"
 import { buildingUnlocks, isBuildingUnlocked, resourceNames, resources } from "./base"
 import { researchProjects } from "./research"
 import { levels } from "./gltf"
+import { characterName } from "./rewards"
+import { canChoose, chooseInScene, describeChoice, fillNames, pendingScene } from "./villageScene"
 
 type Look = "house" | "hall" | "circle" | "fields"
 
@@ -48,6 +50,52 @@ export class Village {
         this.element.append(...trees.map(entry => this.createTree(...entry)), this.stock, ...layout.map(entry => this.createBuilding(...entry)), hint)
         document.body.append(this.element)
         this.show()
+        this.playScene()
+    }
+
+    private playScene() {
+        const pending = pendingScene(this.save)
+        if (!pending)
+            return
+        const { scene, first, second } = pending
+        const names = { a: characterName(first), b: characterName(second) }
+        const text = (className: string, content: string) => {
+            const element = document.createElement('p')
+            element.className = className
+            element.textContent = content
+            return element
+        }
+        const overlay = document.createElement('div')
+        overlay.id = 'sceneOverlay'
+        const panel = document.createElement('div')
+        panel.className = 'scenePanel'
+        const title = text('storyTitle', names.a + ' & ' + names.b)
+        const choices = scene.choices.map((choice, index) => {
+            const button = document.createElement('button')
+            button.className = 'sceneChoice'
+            button.disabled = !canChoose(this.save, choice)
+            const effect = describeChoice(choice, [first, second], characterName)
+            button.append(text('sceneLabel', fillNames(choice.label, names)), text('heroDetails', effect))
+            button.addEventListener('click', () => {
+                const outcome = chooseInScene(this.save, index, characterName)
+                if (!outcome)
+                    return
+                writeSave(this.save)
+                this.show()
+                const close = document.createElement('button')
+                close.textContent = 'Continue'
+                close.addEventListener('click', () => {
+                    overlay.remove()
+                    this.element.inert = false
+                })
+                panel.replaceChildren(title, text('storyText', outcome.text), text('heroDetails', effect), ...outcome.news.map(line => text('bonusValue', line)), close)
+            })
+            return button
+        })
+        panel.append(title, ...scene.lines.map(line => text('storyText', fillNames(line, names))), ...choices)
+        overlay.append(panel)
+        document.body.append(overlay)
+        this.element.inert = true
     }
 
     show() {
