@@ -76,6 +76,8 @@ export class GameLogic {
             const config: PieceConfig = levels.entities[entity]
             this.grid.add(config, createCharacter(entity, config.rarity, config.characterClass), new Vector2(x, y), player)
         }
+        for (const hero of this.heroes)
+            hero.openBattle()
         if (this.heroes.length) {
             const center = new Vector3()
             for (const hero of this.heroes)

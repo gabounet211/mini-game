@@ -6,6 +6,7 @@ import { Resource, resourceNames } from "./base"
 import { addCombats, bondKey, bondTypeBetween } from "./bond"
 import { addDoubt } from "./doubt"
 import { addMastery, formatSkillName, maxSkillRank } from "./skill"
+import { fulfillWish } from "./wish"
 
 export const sceneChance = 0.4
 export const troubledDoubt = 5
@@ -252,6 +253,7 @@ export function chooseInScene(save: SaveData, index: number, name: (character: C
     })
     if (bond)
         news.push(...addCombats(save, first, second, bond, name, random))
+    news.push(...[first, second].flatMap(character => fulfillWish(save, character, name)))
     save.lastScene = save.scene!.key
     save.scene = undefined
     return { text: fillNames(choice.outcome, { a: name(first), b: name(second), winner: name(winner), loser: name(loser) }), news }

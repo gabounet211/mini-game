@@ -4,7 +4,7 @@ import type { SaveData } from "./save"
 import { bondKey, bondLevelBetween, bondThresholds } from "./bond"
 import { characterClasses } from "./characterClass"
 import { awakeningHealt } from "./skill"
-import { areOpposite, traits } from "./trait"
+import { areOpposite, HeroTrait, traits } from "./trait"
 
 export type Deed = "woundedCombats" | "closeCalls" | "goblinKills" | "banditKills" | "undeadKills" | "protections" | "healing"
 
@@ -39,12 +39,16 @@ export function traitSlots(character: Character) {
     return Math.min(maxTraitSlots, characterClasses[character.characterClass ?? ""]?.tier ?? 1)
 }
 
+export function takesSlot(trait: HeroTrait) {
+    return trait.origin === "deed" || trait.origin === "bond"
+}
+
 export function activeDeeds(character: Character) {
-    return (character.traits ?? []).filter(trait => trait.origin !== "nature" && !trait.aside)
+    return (character.traits ?? []).filter(trait => takesSlot(trait) && !trait.aside)
 }
 
 export function toggleDeed(character: Character, key: string) {
-    const trait = character.traits?.find(trait => trait.key === key && trait.origin !== "nature")
+    const trait = character.traits?.find(trait => trait.key === key && takesSlot(trait))
     if (!trait || (trait.aside && activeDeeds(character).length >= traitSlots(character)))
         return false
     trait.aside = !trait.aside

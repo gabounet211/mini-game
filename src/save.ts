@@ -11,6 +11,7 @@ import { randomHeroName, takenNames } from "./heroName"
 import type { BondType } from "./bond"
 import { EngravingKey, foundFragments } from "./engraving"
 import type { PendingScene } from "./villageScene"
+import { rollWish } from "./wish"
 
 const saveKey = "miniGameSave"
 const saveVersion = 1
@@ -54,6 +55,7 @@ export interface FallenHero {
     origin?: string,
     nation?: Nation,
     memories?: number,
+    wish?: string,
 }
 
 export function loadSave(): SaveData {
@@ -84,6 +86,8 @@ export function loadSave(): SaveData {
             const memorial: FallenHero[] = data.memorial ?? []
             for (const character of roster)
                 character.name ??= randomHeroName(character.nation!, takenNames({ roster, memorial }))
+            for (const character of roster)
+                character.wish ??= rollWish(character, { roster, bonds: data.bonds })
             const inventory: string[] = data.inventory ?? []
             const unwieldable = roster.filter(character => character.equipment?.weapon && !canWield(character, character.equipment.weapon))
             for (const character of unwieldable) {
@@ -92,7 +96,7 @@ export function loadSave(): SaveData {
             }
             const unlockedLevels = migrateUnlockedLevels(data)
             const loaded: SaveData = { roster, summons: data.summons ?? 0, inventory, unlockedLevels, lastTeam: data.lastTeam ?? [], memorial, resources: { ...emptyResources(), ...data.resources }, harvest: data.harvest ?? {}, researchers: data.researchers ?? [], research: { progress: 0, done: [], ...data.research }, consumables: data.consumables ?? {}, bonds: data.bonds ?? {}, bondTypes: data.bondTypes ?? {}, fragments: data.fragments ?? foundFragments(roster, unlockedLevels), scene: data.scene, lastScene: data.lastScene }
-            if (unwieldable.length || !data.fragments || data.roster.some((stored: Character) => !stored.name || !stored.traits || !stored.personality || !stored.nation || !stored.origin))
+            if (unwieldable.length || !data.fragments || data.roster.some((stored: Character) => !stored.name || !stored.traits || !stored.personality || !stored.nation || !stored.origin || !stored.wish))
                 writeSave(loaded)
             return loaded
         }
