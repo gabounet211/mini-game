@@ -11,6 +11,7 @@ import { levels } from "./gltf"
 import { applyHarvest, Material, resourceNames } from "./base"
 import { applyResearch } from "./research"
 import { applyDrugUse } from "./drug"
+import { applyFragments } from "./engraving"
 import { unlockedMemoryCount } from "./memory"
 import { applyDeeds, applyLessons } from "./deed"
 import { addDoubt, applyDoubt, mourners, sacrificeDoubt } from "./doubt"
@@ -276,7 +277,7 @@ export function grantVictoryRewards(heroes: Piece[], levelKey: string) {
         save.summons++
         lines.push('You found a summon token!')
     }
-    lines.push(...applyMaterials(save, levelKey))
+    lines.push(...applyMaterials(save, levelKey), ...applyFragments(save, levels.getLevel(levelKey)))
     if (Math.random() < lootChance) {
         const item = randomItem()
         save.inventory.push(item)

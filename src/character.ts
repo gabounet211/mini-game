@@ -1,3 +1,4 @@
+import type { EngravingKey } from "./engraving"
 import { characterClasses, rarityTier, talentChance, talentWeight } from "./characterClass"
 import { Rarity, rarityBudget, rollStats, statNames, Stats, StatWeights } from "./stats"
 import { initSkills, KnownSkill } from "./skill"
@@ -40,6 +41,7 @@ export interface Character {
     personality?: Personality,
     doubt?: number,
     deeds?: Partial<Record<Deed, number>>,
+    engraving?: EngravingKey,
 }
 
 export function createId() {

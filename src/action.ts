@@ -9,6 +9,7 @@ import { Vector2 } from "three"
 import type { AwakeningCondition } from "./awakening"
 import { bondBonus, rivalBonus } from "./bond"
 import { rivalStrike } from "./reaction"
+import { bannerBonus, kindle } from "./engraving"
 import { bark, barkFirstBlow } from "./bark"
 import { maxPassiveDamage, revealTrait, rollCritical, traitDamage } from "./trait"
 
@@ -66,6 +67,7 @@ export function dealDamage(game: Game, target: Piece, amount: number, kind: Dama
         bark(user, "critical")
     user.rolledCritical = false
     target.takeDamage(amount, kind, user)
+    kindle(user, target)
     if (target.player !== user.player)
         barkFirstBlow(user)
     const grid = game?.gameLogic?.grid
@@ -161,7 +163,7 @@ export function spellComplexity(action: Action) {
 }
 
 export function damageBonus(game: Game, user: Piece, target?: Piece) {
-    return allyBonus(game, user) + user.effectAmount("damageUp") + Math.min(maxPassiveDamage, bondBonus(game, user) + traitDamage(user, target))
+    return allyBonus(game, user) + user.effectAmount("damageUp") + Math.min(maxPassiveDamage, bondBonus(game, user) + bannerBonus(game?.gameLogic?.grid, user) + traitDamage(user, target))
 }
 
 export function applyEffect(target: Piece, user: Piece, effect?: EffectSpec) {

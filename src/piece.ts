@@ -10,6 +10,7 @@ import type { Drug } from "./drug";
 import type { Grid } from "./grid";
 import type { BondType } from "./bond";
 import { lifeSaver } from "./reaction";
+import { burnWeakness, defyDeath } from "./engraving";
 import { bark, BarkMoment, barkNearDeath } from "./bark";
 import { hasTrait, revealTrait, toleratedDamage, traitAttributes, traitResistance } from "./trait";
 import { burnDamage, effectStatChanges, EffectKind, harmfulEffects, poisonDamage, StatusEffect } from "./effect";
@@ -101,6 +102,8 @@ export class Piece {
     bonds: Record<string, number> = {}
     bondTypes: Record<string, BondType> = {}
     reacted = false
+    emberSpent = false
+    shardSpent = false
     private affected = new Set<Piece>()
     drugUsed?: Drug
     grid?: Grid
@@ -319,7 +322,7 @@ export class Piece {
         this.actionPoints = stunned ? 0 : this.maxActionPoints + this.bonusActionPoints
         this.movePoints = stunned || this.hasEffect("root") ? 0 : Math.max(0, this.moveRange - this.effectAmount("slow"))
         this.concentration = Math.min(this.maxConcentration, this.concentration + concentrationRegen)
-        const burn = this.hasEffect("burn") ? toleratedDamage(this.character, burnDamage) : 0
+        const burn = this.hasEffect("burn") ? toleratedDamage(this.character, burnDamage + burnWeakness(this.character)) : 0
         const poison = this.hasEffect("poison") ? toleratedDamage(this.character, poisonDamage * Math.max(1, this.effectAmount("poison"))) : 0
         if (burn > 0)
             this.takeDamage(burn, "magic", this.lastAttacker, false)
@@ -356,6 +359,7 @@ export class Piece {
         this.rested = !this.attacked
         this.attacked = false
         this.struck = false
+        this.emberSpent = false
         this.bonusActionPoints = 0
         for (const [action, turns] of this.cooldowns) {
             if (!this.usedThisTurn.has(action))
@@ -412,13 +416,15 @@ export class Piece {
             attacker?.noteAffected(this)
         }
         const stats = kind === "physical" ? { ...this.stats, resistance: this.stats.resistance + traitResistance(this) } : this.stats
-        const damage = Math.max(1, amount - damageReduction(stats, kind))
+        let damage = Math.max(1, amount - damageReduction(stats, kind))
         const saver = direct && attacker && attacker.player !== this.player && this.healt > 0 && damage >= this.healt ? lifeSaver(this, amount, kind) : undefined
         if (saver) {
             saver.takeDamage(amount, kind, attacker, false)
             saver.breakConcentration(attacker)
             return
         }
+        if (this.healt > 0 && damage >= this.healt && defyDeath(this))
+            damage = this.healt - 1
         if (attacker && attacker.player !== this.player)
             attacker.damageDealt += Math.min(damage, Math.max(0, this.healt))
         this.healt -= damage
