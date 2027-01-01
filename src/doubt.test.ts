@@ -40,7 +40,7 @@ function setup(pieces: [x: number, y: number, piece: Piece][]) {
         piece.grid = grid
     }
     Object.assign(grid, { cells, gridsize: 9, fallen: [], dying: [], seeThrough: new Set() })
-    return { gameLogic: { grid } } as unknown as Game
+    return { settleLastGestures: () => Promise.resolve(), gameLogic: { grid } } as unknown as Game
 }
 
 const at = (game: Game, piece: Piece) => game.gameLogic.grid.getPosition(piece)!

@@ -195,7 +195,7 @@ async function attackWhilePossible(piece: Piece, steps: AiSteps, game: Game) {
     const grid = game.gameLogic.grid
     for (let attacks = 0; attacks < maxAttacksPerTurn; attacks++) {
         const from = grid.getPosition(piece)
-        if (!from)
+        if (!from || game.gameLogic.state === "Victory" || game.gameLogic.state === "Defeat")
             return
         const choice = attackActions(piece)
             .map(action => ({ action, target: steps.chooseTarget(piece, grid.getPieces(!piece.player).filter(candidate => canAttackFrom(piece, from, candidate, game, action.range) && canTarget(action, from, grid.getPosition(candidate)!)), game) }))
@@ -208,6 +208,7 @@ async function attackWhilePossible(piece: Piece, steps: AiSteps, game: Game) {
         spendAction(piece, choice.action)
         grid.removeDead()
         await piece.wait()
+        await game.settleLastGestures()
     }
 }
 

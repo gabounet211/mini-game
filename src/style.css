@@ -1460,7 +1460,8 @@ body.targeting canvas{
   z-index: 450;
 }
 
-#sceneOverlay{
+#sceneOverlay,
+#gestureOverlay{
   position: fixed;
   inset: 0;
   display: flex;
@@ -1468,6 +1469,10 @@ body.targeting canvas{
   justify-content: center;
   background-color: rgba(10, 12, 20, 0.6);
   z-index: 50;
+}
+
+#gestureOverlay{
+  z-index: 320;
 }
 
 .scenePanel{

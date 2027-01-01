@@ -9,7 +9,8 @@ import { Character, createCharacter } from "./character";
 import { Piece, PieceConfig } from "./piece";
 import { concentrationRegen } from "./action";
 import { bark } from "./bark";
-import { combatMvp, grantDefeatResults, grantVictoryRewards } from "./rewards";
+import { combatMvp, isDeadly, grantDefeatResults, grantVictoryRewards } from "./rewards";
+import { pendingGestures } from "./lastGesture";
 import { Drug, drugAction, drugs, drugStock } from "./drug";
 import { loadSave } from "./save";
 import { BondType, heroBonds, heroBondTypes } from "./bond";
@@ -62,6 +63,7 @@ export class GameLogic {
         scene.add(this.zoneGroup)
         const desLevel1 = levels.getLevel(levelKey)
         this.grid = new Grid(levels.maps[desLevel1.map])
+        this.grid.lastGestures = isDeadly(levelKey)
         this.victory = desLevel1.victory ?? allEnemiesDefeated
         this.defeat = desLevel1.defeat ?? allHeroesDefeated
         this.drawTargetCells(scene)
@@ -103,6 +105,8 @@ export class GameLogic {
 
     checkEnd() {
         if (this.state !== "PlayerTurn" && this.state !== "AiTurn")
+            return
+        if (pendingGestures(this.grid).length)
             return
         const battle = { grid: this.grid, round: this.round }
         const reinforcementWaiting = !!this.reserve && allHeroesDefeated.check(battle) && this.startCells.some(cell => this.grid.isFree(cell))

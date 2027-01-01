@@ -14,6 +14,7 @@ import { testDoubt } from "./doubt";
 import { reactionEvent } from "./reaction";
 import { engravingEvent } from "./engraving";
 import { playShakenTurn } from "./shaken";
+import { makeLastGesture, pendingGestures } from "./lastGesture";
 
 
 
@@ -29,6 +30,7 @@ export class Game {
     selector: Selector;
     audio: AudioManager;
     busy = false
+    private settling?: Promise<void>
 
     constructor(team: Character[], levelKey: string, reserve?: Character) {
         this.renderer = new WebGLRenderer({
@@ -104,8 +106,33 @@ export class Game {
         this.audio.playChime()
     }
 
+    settleLastGestures() {
+        this.settling ??= this.playLastGestures().finally(() => this.settling = undefined)
+        return this.settling
+    }
+
+    private async playLastGestures() {
+        const grid = this.gameLogic.grid
+        if (this.gameLogic.state === "Victory" || this.gameLogic.state === "Defeat" || !pendingGestures(grid).length)
+            return
+        const wasBusy = this.busy
+        this.busy = true
+        this.selector.unselect()
+        try {
+            for (let piece = pendingGestures(grid)[0]; piece; piece = pendingGestures(grid)[0]) {
+                await new Promise(resolve => setTimeout(resolve, 700))
+                const alone = !this.gameLogic.reserve && !grid.getPieces(true).some(ally => ally !== piece && !ally.config.npc && (ally.healt > 0 || ally.gesturePending))
+                this.ui.announce(makeLastGesture(piece, await this.ui.askLastGesture(piece, alone)))
+                grid.removeDead()
+            }
+        } finally {
+            this.busy = wasBusy
+        }
+    }
+
     private async playAiTurn() {
         try {
+            await this.settleLastGestures()
             const order = this.gameLogic.grid.getPieces(false)
                 .map(piece => ({ piece, initiative: piece.config.behavior?.initiative(piece, this) ?? 0 }))
                 .sort((a, b) => a.initiative - b.initiative)
@@ -118,10 +145,12 @@ export class Game {
                 await new Promise(resolve => setTimeout(resolve, 500))
                 await piece.config.behavior?.takeTurn(piece, this)
                 this.gameLogic.grid.removeDead()
+                await this.settleLastGestures()
             }
         } finally {
             this.gameLogic.endTurn()
             this.announceTurn()
+            await this.settleLastGestures()
             this.playDoubt()
         }
     }
@@ -150,6 +179,7 @@ export class Game {
                     continue
                 await playShakenTurn(piece, this)
                 this.gameLogic.grid.removeDead()
+                await this.settleLastGestures()
             }
         } finally {
             this.busy = false

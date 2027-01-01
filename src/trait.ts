@@ -5,7 +5,7 @@ import type { deriveAttributes, Rarity } from "./stats"
 import { resourceNames, resources } from "./base"
 import { addDoubt, hungerDoubt } from "./doubt"
 
-export type TraitOrigin = "nature" | "deed" | "bond" | "wish"
+export type TraitOrigin = "nature" | "deed" | "bond" | "wish" | "scar"
 
 export interface HeroTrait {
     key: string
@@ -24,6 +24,7 @@ interface Trait {
     permanent?: boolean
     nickname?: string
     wish?: boolean
+    scar?: boolean
 }
 
 export const traits: Record<string, Trait> = {
@@ -63,6 +64,9 @@ export const traits: Record<string, Trait> = {
     secondLife: { name: "Second Life", phrase: "lives a Second Life", text: "max HP +2", wish: true },
     mastersHand: { name: "Master's Hand", phrase: "has a Master's Hand", text: "+1 mastery per combat on each skill used", wish: true },
     untouched: { name: "Untouched", phrase: "remains Untouched", text: "resistance +3 until the first HP lost in a combat", wish: true },
+    badKnee: { name: "Bad Knee", phrase: "has a Bad Knee", text: "Ms -1, but can no longer be pushed or pulled", scar: true },
+    lostEye: { name: "Lost Eye", phrase: "has a Lost Eye", text: "critical chance -10%, but willpower +1", scar: true },
+    oldWound: { name: "Old Wound", phrase: "has an Old Wound", text: "max HP -2, but resistance +3 at 2 HP or less", scar: true },
 }
 
 export const oppositeTraits = [["quickFeet", "heavyFeet"], ["hotBlooded", "bloodShy"], ["loner", "herdHeart"], ["steadyHands", "dullEyes"]]
@@ -76,6 +80,8 @@ export const lateBloomerLevel = 6
 export const lateBloomerExperience = 1.25
 export const lateBloomerPoints = 3
 export const hardenedHealt = 5
+export const woundedHealt = 2
+export const lostEyeCrit = -0.1
 export const maxPassiveDamage = 3
 
 export const traitEvent = { notify: (_piece: Piece, _key: string) => {} }
@@ -86,7 +92,7 @@ export function areOpposite(first: string, second: string) {
 
 export function rollTraits(rarity: Rarity, random = Math.random): HeroTrait[] {
     const pick = (flaw: boolean, other?: string) => {
-        const choices = Object.keys(traits).filter(key => !traits[key].nickname && !traits[key].wish && !!traits[key].flaw === flaw && key !== other && !(other && areOpposite(key, other)))
+        const choices = Object.keys(traits).filter(key => !traits[key].nickname && !traits[key].wish && !traits[key].scar && !!traits[key].flaw === flaw && key !== other && !(other && areOpposite(key, other)))
         return choices[Math.floor(random() * choices.length)]
     }
     const keys = [pick(random() < flawChance)]
@@ -105,7 +111,7 @@ export function isLateBloomer(character: Character) {
 
 export function traitRows(character: Character, revealed?: Set<string>) {
     return (character.traits ?? []).map(trait => (trait.discovered || revealed?.has(trait.key)
-        ? [traits[trait.key].name, traits[trait.key].text + ' · ' + (trait.origin === "deed" ? 'earned in ' + trait.level : trait.origin === "bond" ? 'learned from ' + trait.teacher : trait.origin === "wish" ? 'a wish fulfilled' : 'nature') + (trait.aside ? ' · set aside' : '')]
+        ? [traits[trait.key].name, traits[trait.key].text + ' · ' + (trait.origin === "deed" ? 'earned in ' + trait.level : trait.origin === "bond" ? 'learned from ' + trait.teacher : trait.origin === "wish" ? 'a wish fulfilled' : trait.origin === "scar" ? 'a scar from ' + trait.level : 'nature') + (trait.aside ? ' · set aside' : '')]
         : ['Unknown trait', 'reveals itself in combat']) as [string, string])
 }
 
@@ -113,8 +119,8 @@ export function traitAttributes(attributes: ReturnType<typeof deriveAttributes>,
     const active = (key: string) => !!character.traits?.some(trait => trait.key === key && !trait.aside && (trait.discovered || !discoveredOnly))
     return {
         ...attributes,
-        maxHealt: Math.max(1, attributes.maxHealt - (active("frail") ? 3 : 0) - (active("quickFeet") ? 2 : 0) + (active("secondLife") ? 2 : 0)),
-        moveRange: Math.max(1, attributes.moveRange + (active("quickFeet") ? 1 : 0) - (active("heavyFeet") ? 1 : 0)),
+        maxHealt: Math.max(1, attributes.maxHealt - (active("frail") ? 3 : 0) - (active("quickFeet") ? 2 : 0) - (active("oldWound") ? 2 : 0) + (active("secondLife") ? 2 : 0)),
+        moveRange: Math.max(1, attributes.moveRange + (active("quickFeet") ? 1 : 0) - (active("heavyFeet") ? 1 : 0) - (active("badKnee") ? 1 : 0)),
     }
 }
 
@@ -181,6 +187,7 @@ export function traitResistance(piece: Piece) {
         ["herdHeart", traitResistanceBonus, () => hasNeighbour(piece)],
         ["cautious", traitResistanceBonus, () => piece.rested && !piece.attacked],
         ["shieldOfTheWeak", traitResistanceBonus, () => hasNeighbour(piece, ally => !!ally.config.npc || ally.healt < ally.maxHealt / 2)],
+        ["oldWound", traitResistanceBonus, () => piece.healt <= woundedHealt],
         ["untouched", traitResistanceBonus, () => !piece.hurt],
     ]) + (hasNeighbour(piece, ally => hasTrait(ally.character, "keepersVow")) ? traitResistanceBonus : 0) - (hasTrait(piece.character, "hotBlooded") ? 1 : 0)
 }
@@ -195,6 +202,8 @@ export function rollCritical(user: Piece, chance: number, roll: number) {
         return true
     if (hasTrait(user.character, "cautious"))
         chance += cautiousCrit
+    if (hasTrait(user.character, "lostEye"))
+        chance += lostEyeCrit
     if (hasTrait(user.character, "steadyHands") && !user.moved) {
         if (roll >= chance && roll < chance + steadyCrit)
             revealTrait(user, "steadyHands")
@@ -207,7 +216,7 @@ export function knownCritChance(chance: number, character?: Character) {
     const known = (key: string) => !!character?.traits?.some(trait => trait.key === key && trait.discovered && !trait.aside)
     if (known("dullEyes"))
         return 0
-    return chance >= 1 ? 1 : Math.max(0, chance + (known("cautious") ? cautiousCrit : 0))
+    return chance >= 1 ? 1 : Math.max(0, chance + (known("cautious") ? cautiousCrit : 0) + (known("lostEye") ? lostEyeCrit : 0))
 }
 
 export function applyTraits(save: SaveData, heroes: Piece[], won: boolean, name: (character: Character) => string, random = Math.random) {

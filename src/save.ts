@@ -56,6 +56,7 @@ export interface FallenHero {
     nation?: Nation,
     memories?: number,
     wish?: string,
+    tookAlong?: string,
 }
 
 export function loadSave(): SaveData {

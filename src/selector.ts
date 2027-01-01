@@ -292,6 +292,7 @@ export class Selector {
             this.select(piece, position)
         else
             this.ui.setActions(piece.actions)
+        this.ui.game.settleLastGestures()
     }
 
     private showRange(range: SmallGrid<boolean>, color: number, height: number) {

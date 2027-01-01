@@ -3,6 +3,7 @@ import { Piece, PieceConfig, phylacteryEvent } from "./piece";
 import { Character } from "./character";
 import { bark, barkAllyFalls } from "./bark";
 import { witnessFall } from "./doubt";
+import { canMakeLastGesture } from "./lastGesture";
 
 const raycaster = new Raycaster
 export class Grid {
@@ -12,6 +13,7 @@ export class Grid {
     private planes: Object3D[]
     private dying: Piece[] = []
     readonly fallen: Piece[] = []
+    lastGestures = false
     public readonly scene: Group = new Group();
 
     constructor(public readonly map: Group) {
@@ -120,6 +122,10 @@ export class Grid {
         let phylacteryFell = false
         for (const [index, cell] of Object.entries(this.cells)) {
             if (cell instanceof Piece && cell.healt <= 0) {
+                if (this.lastGestures && canMakeLastGesture(cell))
+                    cell.gesturePending = true
+                if (cell.gesturePending)
+                    continue
                 if (cell.lastAttacker && cell.lastAttacker.player !== cell.player) {
                     cell.lastAttacker.kills++
                     const race = cell.config.race

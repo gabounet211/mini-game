@@ -44,6 +44,7 @@ export interface Character {
     deeds?: Partial<Record<Deed, number>>,
     engraving?: EngravingKey,
     wish?: HeroWish,
+    lastGesture?: boolean,
 }
 
 export function createId() {

@@ -11,7 +11,7 @@ import { bondBonus, rivalBonus } from "./bond"
 import { rivalStrike } from "./reaction"
 import { bannerBonus, kindle } from "./engraving"
 import { bark, barkFirstBlow } from "./bark"
-import { maxPassiveDamage, revealTrait, rollCritical, traitDamage } from "./trait"
+import { hasTrait, maxPassiveDamage, revealTrait, rollCritical, traitDamage } from "./trait"
 
 
 export interface Action{
@@ -280,7 +280,7 @@ export function moveAction(name: string, cost: number, range: number, costs: Act
                 forceMove(grid, spec.kind, user, target, spec.cells)
             if (spec.damage && target.player !== user.player)
                 dealDamage(game, target, rollDamage(physicalDamage(game, user, target), user, this), "physical", user)
-            const shielded = target.player !== user.player && target.hasEffect("immune")
+            const shielded = target.player !== user.player && (target.hasEffect("immune") || hasTrait(target.character, "badKnee"))
             if (spec.kind === "retreat" || (!movesUser && !shielded && target.healt > 0))
                 forceMove(grid, spec.kind, user, target, spec.cells)
             applyEffect(target, user, spec.effect)
