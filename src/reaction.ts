@@ -6,13 +6,14 @@ import type { Piece } from "./piece"
 import { DamageKind, damageReduction } from "./stats"
 
 export const reactionChancePerLevel = 0.25
+export const neverAloneChance = 0.1
 export const reactionRoll = { next: () => Math.random() }
 export const reactionEvent = { notify: (_text: string) => {} }
 
 let reacting = false
 
 function reacts(piece: Piece, level: number) {
-    return !piece.reacted && !hasTrait(piece.character, "loner") && !piece.hasEffect("stun") && reactionRoll.next() < level * reactionChancePerLevel
+    return !piece.reacted && !hasTrait(piece.character, "loner") && !piece.hasEffect("stun") && reactionRoll.next() < level * reactionChancePerLevel + (hasTrait(piece.character, "neverAlone") ? neverAloneChance : 0)
 }
 
 function survives(piece: Piece, amount: number, kind: DamageKind) {

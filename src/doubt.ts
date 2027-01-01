@@ -18,6 +18,8 @@ export const closeCallHealt = 2
 export const victoryRelief = 1
 export const mvpRelief = 2
 export const musicRelief = 1
+export const quietRelief = 1
+export const stageRelief = 1
 export const restRelief = 2
 export const sacrificeDoubt = 3
 export const resolveBaseChance = 0.1
@@ -42,7 +44,7 @@ export function witnessFall(fallen: Piece, allies: Piece[]) {
         if (ally === fallen || ally.healt <= 0 || ally.config.npc)
             continue
         const coward = hasTrait(ally.character, "coward")
-        ally.doubt = clampDoubt(ally.doubt + (ally.bonds[fallen.character.id] ? bondedFallDoubt : allyFallDoubt) + (coward ? cowardDoubt : 0) + (ally.character.engraving === "banner" ? bannerDoubt : 0))
+        ally.doubt = clampDoubt(ally.doubt + (ally.bonds[fallen.character.id] ? bondedFallDoubt : allyFallDoubt) + (coward ? cowardDoubt : 0) + (ally.character.engraving === "banner" ? bannerDoubt : 0) - (hasTrait(ally.character, "quietHeart") ? quietRelief : 0))
         if (coward)
             revealTrait(ally, "coward")
     }
@@ -75,6 +77,7 @@ export function testDoubt(piece: Piece): "resolve" | "shaken" | undefined {
 export function applyDoubt(save: SaveData, heroes: Piece[], won: boolean, mvp: Piece | undefined, name: (character: Character) => string) {
     const lines: string[] = []
     const music = heroes.some(hero => musicians.includes(hero.character.characterClass ?? ""))
+    const stage = save.roster.some(character => hasTrait(character, "centerStage") && heroes.some(hero => hero.character.id === character.id))
     for (const character of save.roster) {
         const hero = heroes.find(hero => hero.character.id === character.id)
         if (!hero) {
@@ -82,7 +85,7 @@ export function applyDoubt(save: SaveData, heroes: Piece[], won: boolean, mvp: P
             continue
         }
         character.doubt = clampDoubt(hero.doubt)
-        addDoubt(character, (won ? -victoryRelief - (music ? musicRelief : 0) : defeatDoubt)
+        addDoubt(character, (won ? -victoryRelief - (music ? musicRelief : 0) - (stage ? stageRelief : 0) : defeatDoubt)
             + (hero.healt > 0 && hero.healt <= closeCallHealt ? closeCallDoubt : 0)
             - (hero === mvp ? mvpRelief : 0))
         if (character.doubt >= heavyDoubt)

@@ -5,7 +5,7 @@ import type { deriveAttributes, Rarity } from "./stats"
 import { resourceNames, resources } from "./base"
 import { addDoubt, hungerDoubt } from "./doubt"
 
-export type TraitOrigin = "nature" | "deed" | "bond"
+export type TraitOrigin = "nature" | "deed" | "bond" | "wish"
 
 export interface HeroTrait {
     key: string
@@ -23,6 +23,7 @@ interface Trait {
     flaw?: boolean
     permanent?: boolean
     nickname?: string
+    wish?: boolean
 }
 
 export const traits: Record<string, Trait> = {
@@ -54,6 +55,14 @@ export const traits: Record<string, Trait> = {
     chiefSlayer: { name: "Chief Slayer", phrase: "is a Chief Slayer", text: "+1 damage against champions and mini-bosses", nickname: "the Chief Slayer" },
     mender: { name: "Mender", phrase: "is a Mender", text: "heals also remove 1 turn of a harmful effect", nickname: "the Mender" },
     survivorsGuilt: { name: "Survivor's Guilt", phrase: "carries Survivor's Guilt", text: "+1 damage, willpower -1", nickname: "the Mourner" },
+    settledScore: { name: "Settled Score", phrase: "has settled a score", text: "+1 AP on the first turn against a champion or a mini-boss", wish: true },
+    quietHeart: { name: "Quiet Heart", phrase: "has a Quiet Heart", text: "1 less doubt when an ally falls", wish: true },
+    keepersVow: { name: "Keeper's Vow", phrase: "keeps a vow", text: "allies side by side have resistance +3", wish: true },
+    centerStage: { name: "Center Stage", phrase: "takes Center Stage", text: "1 less doubt for the whole team after a victory", wish: true },
+    neverAlone: { name: "Never Alone", phrase: "is Never Alone", text: "+10% chance to react for a bonded hero", wish: true },
+    secondLife: { name: "Second Life", phrase: "lives a Second Life", text: "max HP +2", wish: true },
+    mastersHand: { name: "Master's Hand", phrase: "has a Master's Hand", text: "+1 mastery per combat on each skill used", wish: true },
+    untouched: { name: "Untouched", phrase: "remains Untouched", text: "resistance +3 until the first HP lost in a combat", wish: true },
 }
 
 export const oppositeTraits = [["quickFeet", "heavyFeet"], ["hotBlooded", "bloodShy"], ["loner", "herdHeart"], ["steadyHands", "dullEyes"]]
@@ -77,7 +86,7 @@ export function areOpposite(first: string, second: string) {
 
 export function rollTraits(rarity: Rarity, random = Math.random): HeroTrait[] {
     const pick = (flaw: boolean, other?: string) => {
-        const choices = Object.keys(traits).filter(key => !traits[key].nickname && !!traits[key].flaw === flaw && key !== other && !(other && areOpposite(key, other)))
+        const choices = Object.keys(traits).filter(key => !traits[key].nickname && !traits[key].wish && !!traits[key].flaw === flaw && key !== other && !(other && areOpposite(key, other)))
         return choices[Math.floor(random() * choices.length)]
     }
     const keys = [pick(random() < flawChance)]
@@ -96,7 +105,7 @@ export function isLateBloomer(character: Character) {
 
 export function traitRows(character: Character, revealed?: Set<string>) {
     return (character.traits ?? []).map(trait => (trait.discovered || revealed?.has(trait.key)
-        ? [traits[trait.key].name, traits[trait.key].text + ' · ' + (trait.origin === "deed" ? 'earned in ' + trait.level : trait.origin === "bond" ? 'learned from ' + trait.teacher : 'nature') + (trait.aside ? ' · set aside' : '')]
+        ? [traits[trait.key].name, traits[trait.key].text + ' · ' + (trait.origin === "deed" ? 'earned in ' + trait.level : trait.origin === "bond" ? 'learned from ' + trait.teacher : trait.origin === "wish" ? 'a wish fulfilled' : 'nature') + (trait.aside ? ' · set aside' : '')]
         : ['Unknown trait', 'reveals itself in combat']) as [string, string])
 }
 
@@ -104,7 +113,7 @@ export function traitAttributes(attributes: ReturnType<typeof deriveAttributes>,
     const active = (key: string) => !!character.traits?.some(trait => trait.key === key && !trait.aside && (trait.discovered || !discoveredOnly))
     return {
         ...attributes,
-        maxHealt: Math.max(1, attributes.maxHealt - (active("frail") ? 3 : 0) - (active("quickFeet") ? 2 : 0)),
+        maxHealt: Math.max(1, attributes.maxHealt - (active("frail") ? 3 : 0) - (active("quickFeet") ? 2 : 0) + (active("secondLife") ? 2 : 0)),
         moveRange: Math.max(1, attributes.moveRange + (active("quickFeet") ? 1 : 0) - (active("heavyFeet") ? 1 : 0)),
     }
 }
@@ -172,7 +181,8 @@ export function traitResistance(piece: Piece) {
         ["herdHeart", traitResistanceBonus, () => hasNeighbour(piece)],
         ["cautious", traitResistanceBonus, () => piece.rested && !piece.attacked],
         ["shieldOfTheWeak", traitResistanceBonus, () => hasNeighbour(piece, ally => !!ally.config.npc || ally.healt < ally.maxHealt / 2)],
-    ]) - (hasTrait(piece.character, "hotBlooded") ? 1 : 0)
+        ["untouched", traitResistanceBonus, () => !piece.hurt],
+    ]) + (hasNeighbour(piece, ally => hasTrait(ally.character, "keepersVow")) ? traitResistanceBonus : 0) - (hasTrait(piece.character, "hotBlooded") ? 1 : 0)
 }
 
 export function rollCritical(user: Piece, chance: number, roll: number) {

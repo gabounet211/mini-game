@@ -13,10 +13,11 @@ import { applyResearch } from "./research"
 import { applyDrugUse } from "./drug"
 import { applyFragments } from "./engraving"
 import { rollScene } from "./villageScene"
+import { applyWishes } from "./wish"
 import { unlockedMemoryCount } from "./memory"
 import { applyDeeds, applyLessons } from "./deed"
 import { addDoubt, applyDoubt, mourners, sacrificeDoubt } from "./doubt"
-import { applyTraits, isLateBloomer, lateBloomerExperience, lateBloomerLevel, lateBloomerPoints } from "./trait"
+import { applyTraits, hasTrait, isLateBloomer, lateBloomerExperience, lateBloomerLevel, lateBloomerPoints } from "./trait"
 
 export const killExperience = 6
 export const victoryExperience = 3
@@ -69,7 +70,7 @@ export function applyCasualties(save: SaveData, heroes: Piece[], levelKey: strin
         }
         save.roster.splice(save.roster.indexOf(character), 1)
         save.lastTeam = save.lastTeam.filter(id => id !== character.id)
-        save.memorial.push({ name: characterName(character), nickname: character.nickname, characterClass: character.name ? character.characterClass : undefined, level: character.level, levelTitle: levels.getLevel(levelKey).title, origin: character.origin, nation: character.nation, memories: unlockedMemoryCount(character) })
+        save.memorial.push({ name: characterName(character), nickname: character.nickname, characterClass: character.name ? character.characterClass : undefined, level: character.level, levelTitle: levels.getLevel(levelKey).title, origin: character.origin, nation: character.nation, memories: unlockedMemoryCount(character), wish: character.wish?.done ? character.wish.key : undefined })
         lines.push(characterName(character) + ' has fallen. Their equipment returns to the inventory.')
     }
     if (save.roster.length && save.roster.every(character => character.injured)) {
@@ -140,7 +141,7 @@ export function applyMastery(save: SaveData, heroes: Piece[]) {
         if (!character)
             continue
         for (const [name, uses] of Object.entries(hero.skillUses))
-            if (addMastery(character, name, uses))
+            if (addMastery(character, name, uses + (hasTrait(character, "mastersHand") ? 1 : 0)))
                 lines.push(characterName(character) + ': ' + formatSkillName(name) + ' reached rank ' + character.skills[name].rank + '!')
     }
     return lines
@@ -237,6 +238,7 @@ export function grantDefeatResults(heroes: Piece[], levelKey: string) {
         if (character)
             recordFinale(character, levelKey, false)
     }
+    lines.push(...applyWishes(save, heroes, false, combatMvp(heroes), characterName))
     save.scene = rollScene(save, heroes, false)
     writeSave(save)
     return lines
@@ -285,6 +287,7 @@ export function grantVictoryRewards(heroes: Piece[], levelKey: string) {
         save.inventory.push(item)
         lines.push('You found: ' + itemName(item))
     }
+    lines.push(...applyWishes(save, heroes, true, combatMvp(heroes), characterName))
     save.scene = rollScene(save, heroes, true)
     writeSave(save)
     return lines

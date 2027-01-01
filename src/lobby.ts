@@ -19,7 +19,8 @@ import { bondKey, bondText, bondTypeBetween, bondLevel, bondLevelBetween, bondTh
 import { nationNames } from "./nation"
 import { canEngrave, engrave, EngravingKey, engravingKeys, engravingLevel, engravings, engravingText } from "./engraving"
 import { fullName, nameWithClass, takenNames } from "./heroName"
-import { activeDeeds, toggleDeed, traitSlots } from "./deed"
+import { activeDeeds, takesSlot, toggleDeed, traitSlots } from "./deed"
+import { fulfillWish, wishes, wishStatus } from "./wish"
 import { personalityNames } from "./bark"
 import { maxDoubt, mourners, sacrificeDoubt } from "./doubt"
 import { isLateBloomer, traitAttributes, traitRows } from "./trait"
@@ -639,9 +640,9 @@ export class Lobby {
         fallenTitle.textContent = 'Fallen heroes'
         list.append(
             livingTitle,
-            ...this.save.roster.map(character => pick(this.heroLabel(character, fullName(character)), this.memoryCount(character.origin, character.nation, unlockedMemoryCount(character)), character)),
+            ...this.save.roster.map(character => pick(this.heroLabel(character, fullName(character)), this.memoryCount(character.origin, character.nation, unlockedMemoryCount(character), character.wish && (character.wish.done ? 1 : 0)), character)),
             fallenTitle,
-            ...this.save.memorial.map(fallen => pick(this.fallenLabel(fallen) + ' - Level ' + fallen.level, this.memoryCount(fallen.origin, fallen.nation, fallen.memories ?? 0), fallen)),
+            ...this.save.memorial.map(fallen => pick(this.fallenLabel(fallen) + ' - Level ' + fallen.level, this.memoryCount(fallen.origin, fallen.nation, fallen.memories ?? 0, fallen.wish ? 1 : undefined), fallen)),
         )
         if (!this.save.memorial.length) {
             const empty = document.createElement('div')
@@ -679,6 +680,14 @@ export class Lobby {
                 entry.textContent = isOpen(index) ? text : fallen ? 'This memory was never recovered.' : memoryUnlockText(memoryUnlocks[index])
                 page.append(entry)
             })
+            const wishKey = fallen ? fallenHero.wish : character.wish?.key
+            if (wishKey) {
+                const open = fallen || !!character.wish?.done
+                const entry = document.createElement('p')
+                entry.className = open ? 'memoryText' : 'memoryLocked'
+                entry.textContent = open ? wishes[wishKey].memory : 'Unlocks when their wish is fulfilled: ' + wishes[wishKey].text
+                page.append(entry)
+            }
         }
 
         const body = document.createElement('div')
@@ -687,9 +696,10 @@ export class Lobby {
         return [body]
     }
 
-    private memoryCount(origin: string | undefined, nation: Character["nation"], unlocked: number) {
+    private memoryCount(origin: string | undefined, nation: Character["nation"], unlocked: number, fromWish?: number) {
         const total = memoryTexts(origin, nation).length
-        return total ? Math.min(unlocked, total) + '/' + total + ' memories' : '-'
+        const extra = fromWish === undefined ? 0 : 1
+        return total ? Math.min(unlocked, total) + (fromWish ?? 0) + '/' + (total + extra) + ' memories' : '-'
     }
 
     private renderCombination() {
@@ -1574,6 +1584,7 @@ export class Lobby {
             this.createSection('Attributes', [['HP', attributes.maxHealt], ['AP', attributes.maxActionPoints], ['Ms', attributes.moveRange], ...(equippedActions(character).some(action => action.concentration) ? [['Concentration', attributes.maxConcentration] as [string, number]] : [])]),
             this.createTraitsSection(character),
             this.createEngravingSection(character),
+            ...this.createWishSection(character),
             this.createStatsSection(character),
             this.createEquipmentSection(character),
             this.createBondsSection(character),
@@ -1588,6 +1599,15 @@ export class Lobby {
         if (!needs)
             return 'No further class change'
         return needs.length ? 'Needs ' + needs.join(', ') : 'Ready'
+    }
+
+    private createWishSection(character: Character) {
+        const status = wishStatus(character)
+        if (!character.wish || !status)
+            return []
+        const section = this.createSection('Wish', [[wishes[character.wish.key].text, status]])
+        section.classList.add('sheetActions')
+        return [section]
     }
 
     private createEngravingSection(character: Character) {
@@ -1636,6 +1656,7 @@ export class Lobby {
             button.addEventListener('click', () => {
                 if (!applyClassChange(character, key, this.save.inventory))
                     return
+                fulfillWish(this.save, character, characterName)
                 writeSave(this.save)
                 this.render()
                 this.showDetails(character)
@@ -1650,7 +1671,7 @@ export class Lobby {
         section.classList.add('sheetActions')
         const rows = section.querySelectorAll('.sheetRow')
         character.traits?.forEach((trait, index) => {
-            if (trait.origin === "nature")
+            if (!takesSlot(trait))
                 return
             const button = document.createElement('button')
             button.className = 'detailsButton'

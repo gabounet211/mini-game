@@ -1,4 +1,5 @@
 import type { EngravingKey } from "./engraving"
+import { HeroWish, rollWish } from "./wish"
 import { characterClasses, rarityTier, talentChance, talentWeight } from "./characterClass"
 import { Rarity, rarityBudget, rollStats, statNames, Stats, StatWeights } from "./stats"
 import { initSkills, KnownSkill } from "./skill"
@@ -42,6 +43,7 @@ export interface Character {
     doubt?: number,
     deeds?: Partial<Record<Deed, number>>,
     engraving?: EngravingKey,
+    wish?: HeroWish,
 }
 
 export function createId() {
@@ -134,5 +136,6 @@ export function createHero(entity: string, rarity = rollRarity(), random = Math.
         skillPoints: 0,
     }
     initSkills(character)
+    character.wish = rollWish(character, { roster: [] }, random)
     return character
 }

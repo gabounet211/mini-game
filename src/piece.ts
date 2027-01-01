@@ -104,6 +104,7 @@ export class Piece {
     reacted = false
     emberSpent = false
     shardSpent = false
+    hurt = false
     private affected = new Set<Piece>()
     drugUsed?: Drug
     grid?: Grid
@@ -318,7 +319,7 @@ export class Piece {
     startOwnTurn(concentrationRegen: number) {
         const stunned = this.hasEffect("stun")
         this.moved = false
-        this.bonusActionPoints = !this.turnsPlayed && hasTrait(this.character, "earlyBird") ? 1 : 0
+        this.bonusActionPoints = this.turnsPlayed ? 0 : (hasTrait(this.character, "earlyBird") ? 1 : 0) + this.scoreToSettle()
         this.actionPoints = stunned ? 0 : this.maxActionPoints + this.bonusActionPoints
         this.movePoints = stunned || this.hasEffect("root") ? 0 : Math.max(0, this.moveRange - this.effectAmount("slow"))
         this.concentration = Math.min(this.maxConcentration, this.concentration + concentrationRegen)
@@ -328,6 +329,16 @@ export class Piece {
             this.takeDamage(burn, "magic", this.lastAttacker, false)
         if (poison > 0)
             this.takeDamage(poison, "pure", this.lastAttacker, false)
+    }
+
+    openBattle() {
+        const extra = this.scoreToSettle()
+        this.bonusActionPoints += extra
+        this.actionPoints += extra
+    }
+
+    private scoreToSettle() {
+        return hasTrait(this.character, "settledScore") && this.grid?.getPieces(!this.player).some(enemy => enemy.config.champion || enemy.config.miniBoss) ? 1 : 0
     }
 
     standAlone() {
@@ -428,6 +439,7 @@ export class Piece {
         if (attacker && attacker.player !== this.player)
             attacker.damageDealt += Math.min(damage, Math.max(0, this.healt))
         this.healt -= damage
+        this.hurt ||= damage > 0
         barkNearDeath(this)
         if (direct)
             this.breakConcentration(attacker)
