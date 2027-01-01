@@ -14,8 +14,9 @@ import { applyDrugUse } from "./drug"
 import { applyFragments } from "./engraving"
 import { rollScene } from "./villageScene"
 import { applyWishes } from "./wish"
+import { applyScars } from "./lastGesture"
 import { unlockedMemoryCount } from "./memory"
-import { applyDeeds, applyLessons } from "./deed"
+import { applyDeeds, applyLessons, levelNumber } from "./deed"
 import { addDoubt, applyDoubt, mourners, sacrificeDoubt } from "./doubt"
 import { applyTraits, hasTrait, isLateBloomer, lateBloomerExperience, lateBloomerLevel, lateBloomerPoints } from "./trait"
 
@@ -70,8 +71,8 @@ export function applyCasualties(save: SaveData, heroes: Piece[], levelKey: strin
         }
         save.roster.splice(save.roster.indexOf(character), 1)
         save.lastTeam = save.lastTeam.filter(id => id !== character.id)
-        save.memorial.push({ name: characterName(character), nickname: character.nickname, characterClass: character.name ? character.characterClass : undefined, level: character.level, levelTitle: levels.getLevel(levelKey).title, origin: character.origin, nation: character.nation, memories: unlockedMemoryCount(character), wish: character.wish?.done ? character.wish.key : undefined })
-        lines.push(characterName(character) + ' has fallen. Their equipment returns to the inventory.')
+        save.memorial.push({ name: characterName(character), nickname: character.nickname, characterClass: character.name ? character.characterClass : undefined, level: character.level, levelTitle: levels.getLevel(levelKey).title, origin: character.origin, nation: character.nation, memories: unlockedMemoryCount(character), wish: character.wish?.done ? character.wish.key : undefined, tookAlong: hero.tookAlong })
+        lines.push(characterName(character) + ' has fallen' + (hero.tookAlong ? ' and took ' + hero.tookAlong + ' along' : '') + '. Their equipment returns to the inventory.')
     }
     if (save.roster.length && save.roster.every(character => character.injured)) {
         for (const character of save.roster)
@@ -238,6 +239,7 @@ export function grantDefeatResults(heroes: Piece[], levelKey: string) {
         if (character)
             recordFinale(character, levelKey, false)
     }
+    lines.push(...applyScars(save, heroes, levelNumber(levels.getLevel(levelKey).title), characterName))
     lines.push(...applyWishes(save, heroes, false, combatMvp(heroes), characterName))
     save.scene = rollScene(save, heroes, false)
     writeSave(save)
@@ -287,6 +289,7 @@ export function grantVictoryRewards(heroes: Piece[], levelKey: string) {
         save.inventory.push(item)
         lines.push('You found: ' + itemName(item))
     }
+    lines.push(...applyScars(save, heroes, levelNumber(levels.getLevel(levelKey).title), characterName))
     lines.push(...applyWishes(save, heroes, true, combatMvp(heroes), characterName))
     save.scene = rollScene(save, heroes, true)
     writeSave(save)

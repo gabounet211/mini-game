@@ -134,6 +134,8 @@ export function equippedStats(character: Character): Stats {
     const stats = Object.fromEntries(statNames.map(name => [name, character.stats[name] + bonuses[name]])) as unknown as Stats
     if (hasTrait(character, "survivorsGuilt"))
         stats.willpower = Math.max(0, stats.willpower - 1)
+    if (hasTrait(character, "lostEye"))
+        stats.willpower++
     return stats
 }
 

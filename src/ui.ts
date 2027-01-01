@@ -14,6 +14,7 @@ import { SettingMenu } from "./settingMenu"
 import { FeedbackContext } from "./feedback"
 import { levels } from "./gltf"
 import { storyAfter } from "./story"
+import { gestureTarget, isMightyFoe, LastGesture } from "./lastGesture"
 
 
 
@@ -176,7 +177,7 @@ export class Ui {
             this.showSheet(undefined)
             return
         }
-        this.setText(this.sheetHealth, 'HP: ' + piece.healt + '/' + piece.maxHealt)
+        this.setText(this.sheetHealth, 'HP: ' + Math.max(0, piece.healt) + '/' + piece.maxHealt)
         this.setBar(this.sheetHealthBar.fill, piece.healt, piece.maxHealt)
         this.setText(this.sheetPoints, this.pointsText(piece))
     }
@@ -204,7 +205,7 @@ export class Ui {
         }
         for (const [piece, card] of this.cards) {
             card.element.classList.toggle('selected', piece === this.game.selector.selected)
-            this.setText(card.health, 'HP: ' + piece.healt + '/' + piece.maxHealt)
+            this.setText(card.health, 'HP: ' + Math.max(0, piece.healt) + '/' + piece.maxHealt)
             this.setBar(card.bar, piece.healt, piece.maxHealt)
             this.setText(card.doubt, 'Doubt: ' + piece.doubt + '/' + maxDoubt)
             this.setBar(card.doubtBar, piece.doubt, maxDoubt)
@@ -317,6 +318,43 @@ export class Ui {
         this.actionButtons.style.display = visible ? 'flex' : 'none'
     }
 
+    askLastGesture(piece: Piece, alone: boolean) {
+        return new Promise<LastGesture>(resolve => {
+            const target = gestureTarget(piece)
+            const text = (className: string, content: string) => {
+                const element = document.createElement('p')
+                element.className = className
+                element.textContent = content
+                return element
+            }
+            const overlay = document.createElement('div')
+            overlay.id = 'gestureOverlay'
+            const panel = document.createElement('div')
+            panel.className = 'scenePanel'
+            const option = (gesture: LastGesture, label: string, detail: string, enabled: boolean) => {
+                const button = document.createElement('button')
+                button.className = 'sceneChoice'
+                button.disabled = !enabled
+                button.append(text('sceneLabel', label), text('heroDetails', detail))
+                button.addEventListener('click', () => {
+                    overlay.remove()
+                    resolve(gesture)
+                })
+                return button
+            }
+            panel.append(
+                text('storyTitle', 'Last gesture'),
+                text('storyText', piece.name + ' is about to fall. Once in a life, a hero can refuse to go quietly.'),
+                option("holdOn", 'Hold on', 'Stays up with 1 HP, free of harmful effects, but keeps a permanent scar', true),
+                option("takeAlong", target ? 'Take ' + target.name + ' along' : 'Take the enemy along', !target
+                    ? 'No enemy can be taken along'
+                    : (isMightyFoe(target) ? 'Falls for good, but deals ' + piece.maxHealt + ' damage to ' + target.name : 'Falls for good, but ' + target.name + ' falls too') + (alone ? '. No one else is standing: the combat will be lost' : ''), !!target),
+            )
+            overlay.append(panel)
+            document.body.append(overlay)
+        })
+    }
+
     setTargeting(action: Action | undefined) {
         for (const [buttonAction, button] of this.actionButtonsByAction)
             button.classList.toggle('selectedAction', buttonAction === action)
@@ -333,7 +371,7 @@ export class Ui {
         const status = document.createElement('div')
         status.className = 'actionStatus'
         const health = document.createElement('div')
-        health.textContent = 'HP: ' + piece.healt + '/' + piece.maxHealt
+        health.textContent = 'HP: ' + Math.max(0, piece.healt) + '/' + piece.maxHealt
         const bar = this.createBar()
         this.setBar(bar.fill, piece.healt, piece.maxHealt)
         const points = document.createElement('div')
@@ -357,7 +395,7 @@ export class Ui {
             this.actionButtons.append(attackBouton);
             this.actionButtonsByAction.set(element, attackBouton)
             attackBouton.addEventListener('click', () =>{
-                if (!canUse(piece, element))
+                if (this.game.busy || !canUse(piece, element))
                     return
                 if (element.needsTarget) {
                     this.game.selector.startTargeting(element)
@@ -367,6 +405,7 @@ export class Ui {
                 element.action(this.game, undefined, piece)
                 spendAction(piece, element)
                 this.game.gameLogic.grid.removeDead()
+                this.game.settleLastGestures()
                 if (piece.healt <= 0)
                     this.game.selector.unselect()
                 else

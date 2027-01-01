@@ -105,6 +105,11 @@ export class Piece {
     emberSpent = false
     shardSpent = false
     hurt = false
+    gesturePending = false
+    gestureMade = false
+    wastedAway = false
+    scar?: string
+    tookAlong?: string
     private affected = new Set<Piece>()
     drugUsed?: Drug
     grid?: Grid
@@ -329,6 +334,7 @@ export class Piece {
             this.takeDamage(burn, "magic", this.lastAttacker, false)
         if (poison > 0)
             this.takeDamage(poison, "pure", this.lastAttacker, false)
+        this.wastedAway = this.healt <= 0
     }
 
     openBattle() {
@@ -352,7 +358,7 @@ export class Piece {
         const isHero = (piece: Piece) => piece !== this && piece.player === this.player && !piece.config.npc
         return !!this.grid && hasTrait(this.character, "lastOneStanding")
             && this.grid.fallen.some(isHero)
-            && !this.grid.getPieces(this.player).some(ally => isHero(ally) && ally.healt > 0)
+            && !this.grid.getPieces(this.player).some(ally => isHero(ally) && (ally.healt > 0 || ally.gesturePending))
     }
 
     private shortenHarm() {

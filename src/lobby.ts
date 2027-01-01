@@ -818,7 +818,7 @@ export class Lobby {
             name.textContent = this.fallenLabel(fallen)
             const details = document.createElement('span')
             details.className = 'heroDetails'
-            details.textContent = 'Level ' + fallen.level + ' · fell in ' + fallen.levelTitle
+            details.textContent = 'Level ' + fallen.level + ' · fell in ' + fallen.levelTitle + (fallen.tookAlong ? ' · took ' + fallen.tookAlong + ' along' : '')
             stone.append(name, details)
             return stone
         }))
@@ -1580,7 +1580,7 @@ export class Lobby {
         closeButton.addEventListener('click', () => this.showDetails(undefined))
         this.details.replaceChildren(
             title,
-            this.createSection('Progress', [['Level', character.level], ['Experience', character.experience + '/' + experienceToNextLevel(character.level, character.rarity, isLateBloomer(character))], ['Stat points', character.statPoints], ['Talent', character.talent ? this.formatName(character.talent) : '-'], ['Personality', character.personality ? personalityNames[character.personality] : '-'], ['Doubt', (character.doubt ?? 0) + ' / ' + maxDoubt], ['Nation', character.nation ? nationNames[character.nation] : '-'], ['Next class change', this.classChangeStatus(character)]]),
+            this.createSection('Progress', [['Level', character.level], ['Experience', character.experience + '/' + experienceToNextLevel(character.level, character.rarity, isLateBloomer(character))], ['Stat points', character.statPoints], ['Talent', character.talent ? this.formatName(character.talent) : '-'], ['Personality', character.personality ? personalityNames[character.personality] : '-'], ['Doubt', (character.doubt ?? 0) + ' / ' + maxDoubt], ['Nation', character.nation ? nationNames[character.nation] : '-'], ['Last gesture', character.lastGesture ? 'used' : 'ready'], ['Next class change', this.classChangeStatus(character)]]),
             this.createSection('Attributes', [['HP', attributes.maxHealt], ['AP', attributes.maxActionPoints], ['Ms', attributes.moveRange], ...(equippedActions(character).some(action => action.concentration) ? [['Concentration', attributes.maxConcentration] as [string, number]] : [])]),
             this.createTraitsSection(character),
             this.createEngravingSection(character),
