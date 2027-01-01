@@ -55,7 +55,7 @@ export const wishes: Record<string, Wish> = {
         text: "Bring a skill to rank 3", trait: "mastersHand", memory: "My teacher said I would understand when my hands stopped asking questions. They went quiet today.",
         reached: character => Object.values(character.skills).some(known => known.rank >= maxSkillRank),
     },
-    unscathed: { ...counted(1), text: "Win a combat without losing HP", trait: "untouched", memory: "I promised someone I would come home without a scratch. It took me this long to keep it." },
+    unscathed: { ...counted(3), text: "Win 3 combats without losing HP", trait: "untouched", memory: "I promised someone I would come home without a scratch. It took me this long to keep it." },
 }
 
 export function rollWish(character: Character, save: WishSave, random = Math.random): HeroWish {

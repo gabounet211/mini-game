@@ -92,6 +92,9 @@ describe("applyWishes", () => {
         applyWishes(save(a), [fighter], true, undefined, named)
         expect(a.wish!.done).toBeFalsy()
         applyWishes(save(a), [piece(a)], true, undefined, named)
+        applyWishes(save(a), [piece(a)], true, undefined, named)
+        expect([wishStatus(a), hasTrait(a, "untouched")]).toEqual(["2 / 3", false])
+        applyWishes(save(a), [piece(a)], true, undefined, named)
         expect(hasTrait(a, "untouched")).toBe(true)
     })
 
