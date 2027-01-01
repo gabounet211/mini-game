@@ -12,6 +12,7 @@ import { applyHarvest, Material, resourceNames } from "./base"
 import { applyResearch } from "./research"
 import { applyDrugUse } from "./drug"
 import { applyFragments } from "./engraving"
+import { rollScene } from "./villageScene"
 import { unlockedMemoryCount } from "./memory"
 import { applyDeeds, applyLessons } from "./deed"
 import { addDoubt, applyDoubt, mourners, sacrificeDoubt } from "./doubt"
@@ -236,6 +237,7 @@ export function grantDefeatResults(heroes: Piece[], levelKey: string) {
         if (character)
             recordFinale(character, levelKey, false)
     }
+    save.scene = rollScene(save, heroes, false)
     writeSave(save)
     return lines
 }
@@ -283,6 +285,7 @@ export function grantVictoryRewards(heroes: Piece[], levelKey: string) {
         save.inventory.push(item)
         lines.push('You found: ' + itemName(item))
     }
+    save.scene = rollScene(save, heroes, true)
     writeSave(save)
     return lines
 }

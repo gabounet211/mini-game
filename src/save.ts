@@ -10,6 +10,7 @@ import { randomPersonality } from "./bark"
 import { randomHeroName, takenNames } from "./heroName"
 import type { BondType } from "./bond"
 import { EngravingKey, foundFragments } from "./engraving"
+import type { PendingScene } from "./villageScene"
 
 const saveKey = "miniGameSave"
 const saveVersion = 1
@@ -34,6 +35,8 @@ export interface SaveData {
     bonds?: Record<string, number>,
     bondTypes?: Record<string, BondType>,
     fragments?: Partial<Record<EngravingKey, number>>,
+    scene?: PendingScene,
+    lastScene?: string,
 }
 
 export interface ResearchState {
@@ -88,7 +91,7 @@ export function loadSave(): SaveData {
                 character.equipment.weapon = undefined
             }
             const unlockedLevels = migrateUnlockedLevels(data)
-            const loaded: SaveData = { roster, summons: data.summons ?? 0, inventory, unlockedLevels, lastTeam: data.lastTeam ?? [], memorial, resources: { ...emptyResources(), ...data.resources }, harvest: data.harvest ?? {}, researchers: data.researchers ?? [], research: { progress: 0, done: [], ...data.research }, consumables: data.consumables ?? {}, bonds: data.bonds ?? {}, bondTypes: data.bondTypes ?? {}, fragments: data.fragments ?? foundFragments(roster, unlockedLevels) }
+            const loaded: SaveData = { roster, summons: data.summons ?? 0, inventory, unlockedLevels, lastTeam: data.lastTeam ?? [], memorial, resources: { ...emptyResources(), ...data.resources }, harvest: data.harvest ?? {}, researchers: data.researchers ?? [], research: { progress: 0, done: [], ...data.research }, consumables: data.consumables ?? {}, bonds: data.bonds ?? {}, bondTypes: data.bondTypes ?? {}, fragments: data.fragments ?? foundFragments(roster, unlockedLevels), scene: data.scene, lastScene: data.lastScene }
             if (unwieldable.length || !data.fragments || data.roster.some((stored: Character) => !stored.name || !stored.traits || !stored.personality || !stored.nation || !stored.origin))
                 writeSave(loaded)
             return loaded

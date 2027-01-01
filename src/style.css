@@ -1460,6 +1460,50 @@ body.targeting canvas{
   z-index: 450;
 }
 
+#sceneOverlay{
+  position: fixed;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background-color: rgba(10, 12, 20, 0.6);
+  z-index: 50;
+}
+
+.scenePanel{
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+  box-sizing: border-box;
+  width: min(520px, 92vw);
+  max-height: 92vh;
+  overflow-y: auto;
+  padding: 28px 32px;
+  border: 1px solid var(--gold-dark);
+  border-radius: 14px;
+  background-color: var(--panel);
+}
+
+.scenePanel p{
+  margin: 0;
+  text-align: center;
+}
+
+.sceneChoice{
+  width: 100%;
+  padding: 10px 14px;
+  text-align: left;
+}
+
+.scenePanel .sceneChoice p{
+  text-align: left;
+}
+
+.sceneLabel{
+  font-weight: 700;
+}
+
 .storyTitle{
   font-family: var(--title-font);
   font-weight: 700;
